@@ -65,6 +65,12 @@ class Settings(BaseSettings):
     max_clips_per_job: int = 20
     free_signup_credits: int = 30      # granted once, on email verification
 
+    # --- AI moment detection ("none" = heuristic only; anthropic needs ANTHROPIC_API_KEY in the environment)
+    llm_provider: str = "anthropic"
+    llm_model: str = "claude-opus-5-5"
+    llm_effort: str = "high"
+    anthropic_api_key: SecretStr = SecretStr("")  # read from ANTHROPIC_API_KEY / backend/.env, never logged
+
     # --- email: "console" (dev: logs the email), "memory" (tests) or "smtp"
     mail_backend: str = "console"
     mail_from: str = "ClipForge AI <no-reply@clipforge.local>"
