@@ -1,6 +1,6 @@
 # Security
 
-_Status (Phase 3): authentication, sessions, authorization, uploads and the audit log are built and covered by
+_Status (Phase 4): authentication, sessions, authorization, uploads and the audit log are built and covered by
 automated tests (`backend/tests/`). **No independent security review or penetration test has been done, and no
 certification is claimed.**_
 
@@ -25,6 +25,9 @@ certification is claimed.**_
 | Audit log | Append-only (DB trigger); auth, upload, admin, deletion events with actor + IP | `test_ledger_and_audit_are_append_only`, `test_admin_rbac` |
 | Error handling | Unhandled errors return a generic 500; health check never shows connection details | `test_health_degraded_hides_details` |
 | Headers | nosniff, X-Frame-Options DENY, Referrer-Policy, no-store; HSTS when secure cookies are on; API docs disabled when `ENV=production` | `test_security_headers` |
+| Job isolation | Jobs, outputs and transcripts owner-scoped; per-job scratch dirs (UUID) deleted after each job; storage keys under `users/<uid>/` | `test_same_file_two_users_isolated_transcripts` |
+| Credit limits can't be bypassed | Hold at submit under a row lock; DB CHECK balance ≥ held; idempotent per hold | `test_concurrent_submissions_cannot_overspend`, `test_insufficient_credits_rejected` |
+| Worker failure safety | Any crash marks the job failed and releases credits; internals hidden in production | `test_worker_crash_fails_job_and_releases_credits` |
 | Secrets | Only from environment / git-ignored `infra/.env`; commits scanned for secret values before each phase commit | manual check per commit |
 
 ## Known limitations / open items
@@ -34,9 +37,9 @@ certification is claimed.**_
 | Google flow never run against real Google (no client credentials yet) | Medium until tested | Test with real credentials before launch |
 | SMTP backend not exercised against a real mail server | Low | Test with provider in Phase 12 |
 | No MFA, no "active sessions" list in the UI | Medium | Phase 10 |
-| Account deletion removes media before the DB commit; a DB failure afterwards leaves an account without media | Low | Move deletion to a background job with retry (Phase 4) |
+| Account deletion removes media before the DB commit; a DB failure afterwards leaves an account without media | Low | Move deletion to a background job with retry (Phase 10) |
+| A job whose queue message is lost stays `queued` (credits held) until cancelled | Low | Phase 10: stuck-job reaper |
 | Behind a reverse proxy, client IPs need `uvicorn --proxy-headers --forwarded-allow-ips` | Rate limits keyed on proxy IP if misconfigured | `DEPLOYMENT.md`, Phase 12 |
-| Engine findings E1/E2 (shared work dirs/outputs) | Cross-user leak if the engine is called directly | Phase 4 adapter |
 | Dependency vulnerability audit not yet automated | Unknown | Phase 10 (pip-audit, npm audit) |
 
 ## Still to build
@@ -44,8 +47,6 @@ certification is claimed.**_
 |---|---|
 | Webhook signature verification + idempotent processing; never trust frontend payment success | 9 |
 | No card data stored (provider-hosted checkout only) | 9 |
-| Credit holds with row locks (anti-bypass) | 4, 9 |
-| Engine adapter isolation (E1, E2, E7) | 4 |
 | URL ingest (yt-dlp) — disabled; if enabled: allow-listed hosts, rights confirmation, admin-gated | later |
 
 ## Reporting

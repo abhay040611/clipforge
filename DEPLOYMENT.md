@@ -45,6 +45,20 @@ quit it, run `wsl --unregister docker-desktop`, and start it again (it rebuilds 
 Behind a reverse proxy run `uvicorn app.main:app --proxy-headers --forwarded-allow-ips=<proxy ip>` so rate limits
 and the audit log see real client IPs.
 
+## Workers (Phase 4)
+From `backend/` with the services running:
+```powershell
+.venv\Scripts\celery.exe -A app.workers.celery_app worker -Q gpu --pool=solo -n gpu@%h   # transcription (one per GPU)
+.venv\Scripts\celery.exe -A app.workers.celery_app worker -Q cpu --pool=solo -n cpu@%h   # rendering (add more for throughput)
+.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+```
+One worker can take both queues for local use: `-Q gpu,cpu`. Windows needs `--pool=solo`; Linux containers can use
+prefork. Temporary job files go to `WORKER_SCRATCH` (default `work/saas/<job id>`) and are deleted after each job.
+Job settings: `WHISPER_MODEL` (auto), `TRANSCRIBE_CHUNK_S` (600), `MAX_CLIPS_PER_JOB` (20), `FREE_SIGNUP_CREDITS` (30).
+
 ## Capacity planning (to be measured in Phase 11)
+Phase 4 measurement on the RTX 3050 6 GB: **2 hours of speech transcribed in 204 s (35× real time)** with process
+memory flat at ~885 MB (models loaded); a 25-second 9:16 clip renders + QCs in roughly 10–20 s on the CPU.
+
 Phase 1 measurement on RTX 3050 6 GB: a 66 s source → transcription (large-v3-turbo, GPU) + 9:16 render + QC in
 ~47 s end to end. Multi-hour throughput is not yet measured; no throughput promises until it is.

@@ -4,6 +4,49 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 4 — 2026-11-28 (branch `saas/phase-4-jobs`)
+
+Real services (Docker), real ffmpeg, real faster-whisper on the RTX 3050 (large-v3-turbo, CUDA fp16).
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Backend suite `cd backend; .venv\Scripts\python.exe -m pytest -q` | **PASS 95/95** |
+| | Analyze end to end: credits held (1) → captured; transcript language `en`, >60 words; progress only moves forward; duplicate delivery skipped | pass |
+| | **Same file, two users → two separate transcripts** under each user's storage prefix; the other user gets 404 on job, cancel, outputs, list (engine finding E1) | pass |
+| | Render: refused with `needs_analysis` before analysis (no charge); then 2 clips → QC PASS, 1080x1920, downloadable, thumbnails; credits 30 → 27 | pass |
+| | **Seeked render = unseeked render** (picture mean diff < 2/255, audio error < 10% of level, same length) (E5) | pass |
+| | **Cancel a running render → ffmpeg process tree killed within 10 s**, no ffmpeg left, credits released, temp dir deleted | pass |
+| | Cancel a queued job → immediate, credits released; a late worker delivery skips it; retry works | pass |
+| | Storage loses the source → transient error → automatic retries → failed after 3 attempts; 3 holds and 3 releases; retry refused | pass |
+| | No credits → 402; **8 simultaneous submits with 3 credits → exactly 3 accepted** (row lock) | pass |
+| | Idempotency key returns the same job; render validation (6 cases); SSE stream ends with final state; admin credit adjustment idempotent + RBAC; engine `sys.exit` → `EngineError` | pass |
+| | Regressions: runner returns ffprobe stdout; a worker crash fails the job and releases credits | pass |
+| | **Real Celery worker** (`--pool=solo`, Redis broker) runs analyze then render from the queue | pass |
+| 2 | **2-hour source** (`benchmarks/long_transcribe.py`, narration looped under a test pattern) | see below |
+| 3 | Engine regression `python -m unittest discover -s tests` | **PASS 16/16** |
+
+### 2-hour transcription benchmark (run 2, after warming the models; raw numbers: `docs/benchmarks-phase4-2h.json`)
+| Measure | Chunked (platform) | Engine style (whole file in RAM) |
+|---|---|---|
+| Transcription time | 204 s for 7,200 s of speech (**35× real time**, GPU) | not run (memory only) |
+| Process memory after each 10-min chunk | 868, 872, 877, 882, 883, 883, 883, 884, 884, 884, 885, 885 MB — **flat (+17 MB over 2 h)** | — |
+| Peak memory | 1,293 MB (inference spikes; baseline with models loaded 717 MB) | 1,812 MB |
+| Audio held in RAM | one chunk (~38 MB) | **659 MB, growing with length** (~3.3 GB for 10 h) |
+| Words | 12,343, in order, last word at 7,199.98 s | — |
+| Words per 10-min window | 980–1,060 in all 12 windows (**no loss at chunk boundaries**) | — |
+
+Run 1 (models loaded during the run) gave the same speed and word count; its higher "growth" figure was the one-time
+language-detector load, which is why run 2 loads models first.
+
+**Bugs found by these tests and fixed:** the progress runner dropped ffprobe's stdout (QC got empty JSON); a crash
+before job pick-up left the job queued forever with credits held; credit hold/release keys collided after a retry
+(found in review before running); the `pipeline` package wasn't importable from the celery launcher (moved into `app/`).
+
+**Not tested:** real multi-hour footage with music/crosstalk (only looped narration); Hinglish across chunk
+boundaries; two GPU workers at once; Linux prefork workers.
+
+---
+
 ## Phase 3 — 2026-11-27 (branch `saas/phase-3-auth`)
 
 Real services (Docker): Postgres 16, Redis 7, SeaweedFS S3. Each run uses its own database, S3 bucket and Redis key

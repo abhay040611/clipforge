@@ -104,12 +104,17 @@ def main() -> None:
 
     from app.pipeline.transcribe_chunked import ChunkedTranscriber
     tr = ChunkedTranscriber(a.model, None, log=lambda m: print("  ", m, flush=True))
-    tr._load()  # model load is not part of the per-hour cost
-    progress = []
+    tr._load()  # model loads are one-time costs, not per-hour costs: do them before measuring
+    from app.pipeline.transcribe_chunked import _model
+    _model("small", tr.device, "float16" if tr.device == "cuda" else "int8")  # language detector
+    timeline = []
     with PeakRSS() as mem:
         t1 = time.time()
-        result = tr.run(src, float(seconds), chunk_s=a.chunk,
-                        on_progress=lambda f: (progress.append(f), print(f"  {f:.0%}", flush=True)))
+
+        def on_progress(f):
+            timeline.append({"done": round(f, 3), "rss_mb": round(mem._total() / 2**20)})
+            print(f"  {f:.0%}  rss {timeline[-1]['rss_mb']} MB", flush=True)
+        result = tr.run(src, float(seconds), chunk_s=a.chunk, on_progress=on_progress)
         took = time.time() - t1
     words = [w for s in result["segments"] for w in s["words"]]
     gaps = [b["start"] - a_["end"] for a_, b in zip(words, words[1:])]
@@ -123,6 +128,9 @@ def main() -> None:
         "words_monotonic": all(b["start"] >= a_["start"] for a_, b in zip(words, words[1:])),
         "max_gap_between_words_s": round(max(gaps), 2) if gaps else None,
         "last_word_end_s": words[-1]["end"] if words else None,
+        "rss_after_each_chunk_mb": [x["rss_mb"] for x in timeline],
+        "words_per_chunk_window": [sum(1 for w in words if i * a.chunk <= w["start"] < (i + 1) * a.chunk)
+                                   for i in range(int(seconds // a.chunk))],
     }
     report["engine_style"] = engine_style_memory(src, out)
     (out / "long_transcribe_results.json").write_text(json.dumps(report, indent=2))

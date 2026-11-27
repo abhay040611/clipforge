@@ -1,0 +1,51 @@
+{
+  "source_seconds": 7200,
+  "source_mb": 309,
+  "model": "large-v3-turbo",
+  "device": "cuda",
+  "chunk_s": 600.0,
+  "transcribe_seconds": 204,
+  "realtime_factor": 35.2,
+  "words": 12343,
+  "segments": 942,
+  "language": "en",
+  "chunked_peak_rss_mb": 1293,
+  "chunked_baseline_rss_mb": 717,
+  "chunked_growth_mb": 576,
+  "words_monotonic": true,
+  "max_gap_between_words_s": 10.41,
+  "last_word_end_s": 7199.98,
+  "rss_after_each_chunk_mb": [
+    868,
+    872,
+    877,
+    882,
+    883,
+    883,
+    883,
+    884,
+    884,
+    884,
+    885,
+    885
+  ],
+  "words_per_chunk_window": [
+    1041,
+    988,
+    1040,
+    1008,
+    1045,
+    1033,
+    1060,
+    1039,
+    980,
+    1020,
+    1047,
+    1042
+  ],
+  "engine_style": {
+    "peak_rss_mb": 1812,
+    "baseline_rss_mb": 885,
+    "audio_buffers_mb": 659
+  }
+}

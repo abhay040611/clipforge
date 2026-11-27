@@ -1,9 +1,9 @@
 # API Documentation
 
-_Status (Phase 3): auth, account, projects, uploads and admin routes are live and tested. Jobs, clips,
-exports and billing arrive in later phases._
+_Status (Phase 4): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
+editing, exports and billing arrive in later phases._
 
-## Implemented HTTP routes (Phase 3)
+## Implemented HTTP routes (Phases 3–4)
 All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/PATCH/DELETE` must send header
 `X-CSRF-Token` equal to the `cf_csrf` cookie. Errors are `{"detail": "..."}`. Other users' ids return 404.
 
@@ -28,10 +28,19 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `POST /uploads` | verified | `{project_id, filename, size_bytes}` → `201 {asset_id, method:"PUT", url, headers, expires_in}` |
 | `POST /uploads/{asset_id}/complete` | verified | → `200 AssetOut {status:"validated", duration_s, width, height, fps, has_audio}` / `422` rejected |
 | `GET /assets/{id}` · `GET /assets/{id}/download` | session | AssetOut · `{url, expires_in}` presigned GET |
+| `POST /jobs` | verified | `{kind:"analyze", asset_id, language?}` or `{kind:"render", asset_id, clips:[{start,end,title?}], platform?, captions?}`, optional `idempotency_key` → `202 Job` / `402` not enough credits / `409` video not ready |
+| `GET /jobs?project_id=` · `GET /jobs/{id}` | session | `Job {id, kind, status, stage, progress, attempts, credits_held, error_code, error, result}` |
+| `GET /jobs/{id}/events` | session | Server-sent events: `progress` `{stage, progress, message}` … then `end` (final Job) |
+| `POST /jobs/{id}/cancel` · `POST /jobs/{id}/retry` | session · verified | Job / `409` |
+| `GET /jobs/{id}/outputs` | session | render outputs `[{asset_id, title, start, end, duration_s, qc_passed, qc, url, thumbnail_url}]` |
+| `GET /credits` | session | `{balance, held, available, ledger:[…]}` |
+| `POST /admin/users/{id}/credits` | admin | `{amount, note, idempotency_key}` → `{applied, balance, held, available}` |
 | `GET /admin/users?q=&limit=&offset=` | admin, support | `{total, items}` |
 | `POST /admin/users/{id}/status` | admin | `{status: active or suspended}` |
 | `POST /admin/users/{id}/role` | admin | `{role: user, support or admin}` |
 | `GET /admin/audit?action=&limit=` | admin | audit entries |
+
+**Credits:** 1 credit per started minute of source (analyze) or of each clip (render). Held when a job is submitted, charged when it succeeds, returned if it fails or is cancelled.
 
 **Upload flow:** `POST /uploads` → client `PUT`s the file to `url` with the given `Content-Type` → `POST /uploads/{id}/complete`.
 
@@ -64,9 +73,7 @@ Exit codes: 0 = QC PASS, 2 = QC FAIL, 1/other = error. `clips.json` = `[{"start"
 ## Planned routes (not built yet)
 | Area | Routes (prefix `/api/v1`) |
 |---|---|
-| Jobs | `POST /jobs`, `GET /jobs/{id}`, `GET /jobs/{id}/events` (SSE), `POST /jobs/{id}/cancel`, `POST /jobs/{id}/retry` |
 | Clips | `GET /projects/{id}/clips`, `GET /clips/{id}`, `PUT /clips/{id}/edl` (new version), `GET /clips/{id}/versions` |
 | Exports | `POST /clips/{id}/exports`, `GET /exports/{id}` (presigned download) |
 | Billing | `GET /plans`, `POST /billing/checkout`, `POST /billing/cancel`, `GET /billing/invoices`, `POST /webhooks/razorpay`, `POST /webhooks/stripe` |
-| Credits | `GET /credits` (balance + ledger) |
 | Admin | `/admin/users`, `/admin/jobs`, `/admin/payments`, `/admin/credits`, `/admin/providers`, `/admin/health`, `/admin/flags` |

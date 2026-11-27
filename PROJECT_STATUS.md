@@ -2,18 +2,26 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-3-auth` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-27 · branch `saas/phase-4-jobs` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
 | 1. Audit + architecture | **Done** | `docs/PHASE1_AUDIT.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `TEST_REPORT.md` (16/16 unit tests, engine E2E QC PASS) |
 | 2. Schema + infra | **Done** | `backend/` (29/29 tests), `infra/docker-compose.yml`, migration `d69d54c2a3e3` |
 | 3. Backend + auth | **Done** | `backend/app/api/` (72/72 tests), `SECURITY.md` |
-| 4–12 | Not started | see `ROADMAP.md` |
+| 4. Engine integration + jobs | **Done** | `backend/app/services/jobs.py`, `backend/app/pipeline/` (95/95 tests, 2-hour benchmark) |
+| 5–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 4:** Celery workers (gpu/cpu queues) running analyze and render jobs; real progress over SSE;
+cancel (kills ffmpeg), retry, automatic retry for transient errors; credits held/captured/released with row locks;
+signup credits and admin adjustments; engine adapter fixing E1–E7 (per-job dirs, no cross-user cache, SystemExit
+caught, seeked clip renders, silences once per job); chunked transcription with flat memory (2 h in 204 s on GPU).
+Engine changes are two optional hooks (`RUN_HOOK`, `seek=`) that default to the old CLI behaviour.
+Not yet: AI moment selection (Phase 5) — render jobs take clip times from the user.
 
 **Completed in Phase 3:** email/password auth (argon2id), email verification, password reset, cookie sessions with
 CSRF, Google sign-in (OIDC + PKCE), Redis rate limits + lockout, RBAC (user/support/admin) with admin user and audit
@@ -31,8 +39,8 @@ internal WSL distro was broken (`WSL_E_USER_NOT_FOUND`) and was rebuilt with `ws
 
 **Known limitations found in Phase 1:**
 - Legacy `clipforge.py` Remotion render fails (`No frame found at position …`), reproduced twice; undiagnosed.
-- Engine is single-tenant: work dir / transcript cache / outputs keyed by file name (E1, E2), `sys.exit` in library
-  code (E3), whole audio in RAM (E4), clip renders decode from t=0 (E5), no progress/cancel (E6). Fixed in Phase 4 via an adapter.
+- Engine single-tenant findings E1–E7: fixed for the platform in Phase 4 by `backend/app/pipeline/engine_adapter.py`
+  (the CLI keeps its original behaviour).
 - No SaaS code exists yet: no API, DB, auth, billing, web UI, AI moment detection.
 
 The original status document follows unchanged (backup: `docs/backups/PROJECT_STATUS.pre-saas.md`).
