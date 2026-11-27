@@ -58,7 +58,7 @@ Job settings: `WHISPER_MODEL` (auto), `TRANSCRIBE_CHUNK_S` (600), `MAX_CLIPS_PER
 
 ## Capacity planning (to be measured in Phase 11)
 Phase 4 measurement on the RTX 3050 6 GB: **2 hours of speech transcribed in 204 s (35× real time)** with process
-memory flat at ~885 MB (models loaded); a 25-second 9:16 clip renders + QCs in roughly 10–20 s on the CPU.
+memory flat at ~885 MB (models loaded). Render throughput is not measured yet.
 
 Phase 1 measurement on RTX 3050 6 GB: a 66 s source → transcription (large-v3-turbo, GPU) + 9:16 render + QC in
 ~47 s end to end. Multi-hour throughput is not yet measured; no throughput promises until it is.
