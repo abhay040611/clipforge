@@ -1,0 +1,5 @@
+# ClipForge Python dependencies (Windows, Python 3.12)
+faster-whisper==1.2.1
+# faster-whisper 1.2.1 passes av.open(metadata_errors=...), removed in PyAV 16+
+av==15.1.0
+yt-dlp>=2026.11.23

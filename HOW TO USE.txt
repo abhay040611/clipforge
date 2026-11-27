@@ -1,0 +1,90 @@
+=====================================================
+   VIDEO EDITOR - KAISE USE KAREIN (HOW TO USE)
+=====================================================
+
+Kuch bhi type karne ki zaroorat nahi. Bas double-click karo.
+
+
+-----------------------------------------------------
+ TAREEKA 1: EK VIDEO EDIT KARNA  (sabse aasaan)
+-----------------------------------------------------
+
+ 1. "Edit My Video.bat" par double-click karo
+    (ya apni video ko us file ke upar drag karke chhod do)
+
+ 2. Apni video choose karo
+
+ 3. Number type karke Enter dabao:
+       1 = YouTube video
+       2 = Podcast
+       3 = Gaming video
+       4 = Reel / Short / TikTok (vertical)
+       5 = Lambi video se 3 Shorts
+       6 = YouTube video + 3 Shorts dono
+
+ 4. Subtitles chahiye? y ya n
+    Hindi video hai? y ya n
+
+ 5. Wait karo. Kaam khatam hone par "output" folder
+    apne aap khul jayega. Wahan tumhari video ready hai.
+
+
+-----------------------------------------------------
+ TAREEKA 2: AUTO MODE  (bahut saari videos)
+-----------------------------------------------------
+
+ 1. "Auto Mode.bat" par double-click karo
+ 2. Ek folder khulega. Video ko sahi folder mein daalo:
+       youtube  -> YouTube video + 3 Shorts
+       podcast  -> Podcast + 3 Shorts
+       gaming   -> Gaming video + 3 Shorts
+       reels    -> Reel / Short
+ 3. Window khuli rehne do. Videos apne aap ban jayengi
+    "output" folder mein.
+
+
+-----------------------------------------------------
+ TAREEKA 3: DAVINCI RESOLVE MEIN KHUD TOUCH-UP
+-----------------------------------------------------
+
+ Har edit ke saath "output" folder mein 2 extra files bhi
+ banti hain: .fcpxml (Resolve timeline) aur .srt (subtitles).
+
+ 1. Pehle "Edit My Video.bat" se video edit karo
+ 2. DaVinci Resolve kholo, koi bhi project kholo (ya naya banao)
+ 3. Upar menu: Workspace > Scripts > Utility >
+       ClipForge Import Latest Edit
+ 4. Saare cuts ke saath timeline khul jayegi. Subtitles
+    Media Pool mein aa jayenge - unhe timeline par drag karo.
+ 5. Jo badalna hai badlo, phir Resolve se export karo.
+
+ (Script nahi dikh raha? "Setup or Repair.bat" chalao.)
+
+
+-----------------------------------------------------
+ KUCH KAAM NAHI KAR RAHA?
+-----------------------------------------------------
+
+ - "Setup or Repair.bat" par double-click karo.
+   Ye sab kuch dobara install/check kar deta hai.
+
+ - "FAILED" dikhe to: is folder mein Claude kholo aur likho
+      "check my last failed video"
+   Claude khud problem dhoond ke theek karega.
+
+
+-----------------------------------------------------
+ KYA KYA APNE AAP HOTA HAI
+-----------------------------------------------------
+
+ - Chup (silence) aur "umm / uhh" kat jaate hain
+ - Awaaz har platform ke hisaab se set hoti hai (-14 LUFS)
+ - Reels ke liye video vertical (9:16) ban jaati hai
+ - Bade moving subtitles (Hindi bhi)
+ - Har video ka quality check: PASS hone par hi "DONE"
+ - Har video ke saath ek thumbnail (.jpg) bhi banta hai
+
+ TIP: Upload karne se pehle har video ek baar khud dekh lo.
+      Machine technical galti pakadti hai, boring part nahi.
+
+=====================================================

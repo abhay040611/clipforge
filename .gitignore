@@ -1,0 +1,25 @@
+.venv/
+remotion/node_modules/
+remotion/public/
+work/
+output/
+input/
+samples/*.wav
+__pycache__/
+samples/build/
+
+# --- added for the editing engine / audit (keep media and big files out of git) ---
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.ppm
+samples/audit/cleanenv/
+samples/audit/*.txt
+samples/audit/*.jsonl
+.claude/settings.local.json
+samples/audit/real/
+samples/audit/bug2/
+samples/audit/watch.*
+samples/audit/*.out
+samples/audit/*.err

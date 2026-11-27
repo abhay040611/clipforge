@@ -1,0 +1,21 @@
+{
+  "whisper_model": "C:\\Users\\Abhay\\clip-tools\\models\\large-v3-turbo",
+  "whisper_device": "auto",
+  "cuda_dll_dirs": [
+    "C:\\Users\\Abhay\\clip-tools\\venv\\Lib\\site-packages\\nvidia"
+  ],
+  "language": null,
+  "cut_mode": "words",
+  "pause_min_sec": 0.6,
+  "cut_margin_lead": 0.2,
+  "cut_margin_tail": 0.25,
+  "cut_crossfade_frames": 4,
+  "silence_threshold_db": -35,
+  "loudness_lufs": -14,
+  "true_peak_db": -1.5,
+  "layout": "auto",
+  "captions": true,
+  "caption_y": 1340,
+  "platform": "reels",
+  "remotion_production": false
+}

@@ -1,0 +1,4 @@
+# Claude Code Editing Engine (python -m engine), system Python 3.12.
+# Separate from ClipForge's requirements.txt (which pins av==15.1.0 for its .venv).
+faster-whisper>=1.2.1
+numpy>=1.26

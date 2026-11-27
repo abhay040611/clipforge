@@ -1,0 +1,132 @@
+{
+  "duration": 60.0,
+  "shots": [
+    {
+      "index": 0,
+      "art": "city",
+      "framing": "push_in",
+      "start": 0.0,
+      "end": 7.0,
+      "transition_in": null
+    },
+    {
+      "index": 1,
+      "art": "studio",
+      "framing": "wide",
+      "start": 6.4,
+      "end": 18.9,
+      "transition_in": "fade"
+    },
+    {
+      "index": 2,
+      "art": "studio",
+      "framing": "cu_david",
+      "start": 18.3,
+      "end": 29.8,
+      "transition_in": "wipeleft"
+    },
+    {
+      "index": 3,
+      "art": "studio",
+      "framing": "cu_zira",
+      "start": 29.2,
+      "end": 38.2,
+      "transition_in": "slideleft"
+    },
+    {
+      "index": 4,
+      "art": "screen",
+      "framing": "pan",
+      "start": 37.6,
+      "end": 49.1,
+      "transition_in": "circleopen"
+    },
+    {
+      "index": 5,
+      "art": "studio",
+      "framing": "ots",
+      "start": 48.5,
+      "end": 60.0,
+      "transition_in": "dissolve"
+    }
+  ],
+  "lines": [
+    {
+      "speaker": "narrator",
+      "start": 0.8,
+      "end": 5.86,
+      "pause_after": 0.4,
+      "text": "Tonight on The Workshop, two makers talk about editing video without the cloud."
+    },
+    {
+      "speaker": "zira",
+      "start": 7.3,
+      "end": 13.06,
+      "pause_after": 2.0,
+      "text": "Welcome back. I'm Zira, and with me is David, who builds tools for creators."
+    },
+    {
+      "speaker": "david",
+      "start": 15.06,
+      "end": 18.08,
+      "pause_after": 0.4,
+      "text": "Thanks for having me. It's great to be here."
+    },
+    {
+      "speaker": "david",
+      "start": 19.2,
+      "end": 23.32,
+      "pause_after": 2.2,
+      "text": "Most creators spend hours cutting pauses and typing captions by hand."
+    },
+    {
+      "speaker": "david",
+      "start": 25.52,
+      "end": 27.35,
+      "pause_after": 0.4,
+      "text": "That is the part we want to automate."
+    },
+    {
+      "speaker": "zira",
+      "start": 30.1,
+      "end": 33.24,
+      "pause_after": 0.4,
+      "text": "So what happens when you drop a long recording into the editor?"
+    },
+    {
+      "speaker": "david",
+      "start": 38.5,
+      "end": 44.18,
+      "pause_after": 1.8,
+      "text": "First it transcribes every word. Then it finds the scene changes and removes the dead air."
+    },
+    {
+      "speaker": "david",
+      "start": 45.98,
+      "end": 48.58,
+      "pause_after": 0.4,
+      "text": "Finally it renders a vertical clip with captions."
+    },
+    {
+      "speaker": "zira",
+      "start": 49.4,
+      "end": 51.53,
+      "pause_after": 0.5,
+      "text": "And all of that runs on your own computer?"
+    },
+    {
+      "speaker": "david",
+      "start": 52.03,
+      "end": 56.01,
+      "pause_after": 0.5,
+      "text": "Every step. No uploads, no subscriptions."
+    },
+    {
+      "speaker": "zira",
+      "start": 56.51,
+      "end": 59.66,
+      "pause_after": 0.4,
+      "text": "Fantastic. Thanks, David."
+    }
+  ]
+}

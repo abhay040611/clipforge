@@ -1,0 +1,9 @@
+{
+  // VS Code offers to install these when you open this folder.
+  "recommendations": [
+    "anthropic.claude-code",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "ms-vscode.powershell"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "youtube": {
+    "description": "Long-form YouTube: tight jump cuts, clean bottom captions, 16:9",
+    "width": 1920, "height": 1080, "fps": 30,
+    "reframe": "fit",
+    "silence_cut": {"enabled": true, "threshold_db": -35, "min_silence": 0.6, "padding": 0.15},
+    "remove_fillers": true,
+    "captions": {"enabled": false, "style": "bottom", "words_per_chunk": 7},
+    "loudness": {"target_lufs": -14, "true_peak": -1.5},
+    "max_duration": null,
+    "video": {"crf": 18, "preset": "medium"},
+    "qc": {"max_silence": 2.0, "max_black": 1.0, "max_freeze": 4.0}
+  },
+  "podcast": {
+    "description": "Podcast: gentle cuts that keep natural pauses, speech-optimised loudness",
+    "width": 1920, "height": 1080, "fps": 30,
+    "reframe": "fit",
+    "silence_cut": {"enabled": true, "threshold_db": -38, "min_silence": 1.2, "padding": 0.3},
+    "remove_fillers": true,
+    "captions": {"enabled": false, "style": "bottom", "words_per_chunk": 8},
+    "loudness": {"target_lufs": -16, "true_peak": -1.5},
+    "max_duration": null,
+    "video": {"crf": 20, "preset": "medium"},
+    "qc": {"max_silence": 3.0, "max_black": 1.0, "max_freeze": 30.0}
+  },
+  "gaming": {
+    "description": "Gaming: keep 60fps and game audio, cut only long dead air",
+    "width": 1920, "height": 1080, "fps": 60,
+    "reframe": "fit",
+    "silence_cut": {"enabled": true, "threshold_db": -45, "min_silence": 3.0, "padding": 0.5},
+    "remove_fillers": false,
+    "captions": {"enabled": false, "style": "bottom", "words_per_chunk": 6},
+    "loudness": {"target_lufs": -14, "true_peak": -1.0, "compress": false},
+    "max_duration": null,
+    "video": {"crf": 18, "preset": "medium"},
+    "qc": {"max_silence": 5.0, "max_black": 1.0, "max_freeze": 4.0}
+  },
+  "reels": {
+    "description": "Reels / Shorts / TikTok: 9:16, aggressive cuts, big word-by-word captions",
+    "width": 1080, "height": 1920, "fps": 30,
+    "reframe": "blur",
+    "silence_cut": {"enabled": true, "threshold_db": -33, "min_silence": 0.35, "padding": 0.08},
+    "remove_fillers": true,
+    "captions": {"enabled": true, "style": "reels", "words_per_chunk": 3},
+    "loudness": {"target_lufs": -14, "true_peak": -1.0},
+    "max_duration": 60,
+    "video": {"crf": 20, "preset": "medium"},
+    "qc": {"max_silence": 1.0, "max_black": 0.5, "max_freeze": 2.0}
+  },
+  "_platform_overrides": {
+    "shorts":    {"max_duration": 60},
+    "tiktok":    {"max_duration": 90},
+    "instagram": {"max_duration": 90}
+  },
+  "_fillers": ["um", "umm", "uh", "uhh", "erm", "hmm", "hm", "mm", "ah", "aa", "aaa"]
+}
