@@ -2,17 +2,23 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-2-schema` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-27 · branch `saas/phase-3-auth` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
 | 1. Audit + architecture | **Done** | `docs/PHASE1_AUDIT.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `TEST_REPORT.md` (16/16 unit tests, engine E2E QC PASS) |
 | 2. Schema + infra | **Done** | `backend/` (29/29 tests), `infra/docker-compose.yml`, migration `d69d54c2a3e3` |
-| 3–12 | Not started | see `ROADMAP.md` |
+| 3. Backend + auth | **Done** | `backend/app/api/` (72/72 tests), `SECURITY.md` |
+| 4–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 3:** email/password auth (argon2id), email verification, password reset, cookie sessions with
+CSRF, Google sign-in (OIDC + PKCE), Redis rate limits + lockout, RBAC (user/support/admin) with admin user and audit
+routes, account deletion (hard or anonymised), projects, presigned S3 uploads validated by content (magic bytes +
+ffprobe), audit log, security headers. Open items: `SECURITY.md`. Google and SMTP not yet tried with real accounts.
 
 **Completed in Phase 2:** backend venv (`backend/.venv`, pinned lock file); docker-compose with Postgres 16, Redis 7,
 SeaweedFS S3 (localhost-only, passwords from git-ignored `infra/.env`); 25-table schema + Alembic migration with

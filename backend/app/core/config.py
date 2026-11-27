@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(REPO_ROOT / "infra" / ".env", REPO_ROOT / "backend" / ".env"),
                                       env_file_encoding="utf-8", extra="ignore")
 
+    env: str = "development"  # development | test | production
+
+    # --- database
     postgres_user: str = "clipforge"
     postgres_password: SecretStr = SecretStr("")
     postgres_db: str = "clipforge"
@@ -21,11 +24,63 @@ class Settings(BaseSettings):
     postgres_port: int = 55432
     database_url: SecretStr | None = None  # overrides the parts above when set
 
+    # --- redis (rate limits now, queue in Phase 4)
+    redis_host: str = "127.0.0.1"
+    redis_port: int = 56379
+    redis_password: SecretStr = SecretStr("")
+    rate_limit_prefix: str = "cf:rl:"
+
+    # --- object storage (S3 API)
+    s3_endpoint: str | None = None  # None -> derived from s3_port for local dev
+    s3_port: int = 58333
+    s3_region: str = "us-east-1"
+    s3_access_key: SecretStr = SecretStr("")
+    s3_secret_key: SecretStr = SecretStr("")
+    s3_bucket: str = "clipforge-media"
+    presign_ttl_s: int = 900
+
+    # --- web / sessions
+    app_base_url: str = "http://localhost:3000"   # frontend, used in email links
+    api_base_url: str = "http://localhost:8000"
+    cors_origins: list[str] = ["http://localhost:3000"]
+    cookie_secure: bool = False  # MUST be true in production (HTTPS)
+    session_ttl_days: int = 14
+
+    # --- auth policy
+    max_failed_logins: int = 5
+    lockout_minutes: int = 15
+    verify_token_ttl_hours: int = 48
+    reset_token_ttl_minutes: int = 30
+
+    # --- uploads
+    max_upload_bytes: int = 20 * 1024 ** 3   # 20 GB hard ceiling; plans set lower limits in Phase 9
+    max_source_seconds: int = 4 * 3600
+
+    # --- email: "console" (dev: logs the email), "memory" (tests) or "smtp"
+    mail_backend: str = "console"
+    mail_from: str = "ClipForge AI <no-reply@clipforge.local>"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: SecretStr = SecretStr("")
+
+    # --- Google OAuth (disabled unless both are set)
+    google_client_id: str | None = None
+    google_client_secret: SecretStr = SecretStr("")
+
     def sqlalchemy_url(self, db: str | None = None) -> str:
         if self.database_url and db is None:
             return self.database_url.get_secret_value()
         return (f"postgresql+psycopg://{self.postgres_user}:{self.postgres_password.get_secret_value()}"
                 f"@{self.postgres_host}:{self.postgres_port}/{db or self.postgres_db}")
+
+    @property
+    def s3_url(self) -> str:
+        return self.s3_endpoint or f"http://127.0.0.1:{self.s3_port}"
+
+    @property
+    def google_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret.get_secret_value())
 
 
 @lru_cache

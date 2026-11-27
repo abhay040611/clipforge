@@ -4,6 +4,28 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 3 — 2026-11-27 (branch `saas/phase-3-auth`)
+
+Real services (Docker): Postgres 16, Redis 7, SeaweedFS S3. Each run uses its own database, S3 bucket and Redis key
+prefix, all removed afterwards (verified: 0 test databases, 0 test buckets, 0 test keys left).
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Backend suite `cd backend; .venv\Scripts\python.exe -m pytest -q` | **PASS 72/72** (28 s) |
+| | Auth (`test_auth.py`): signup→verify→login→me→logout; argon2id storage; anti-enumeration (signup, login, reset); weak passwords; lockout + expiry; per-email rate limit → 429; token single use + expiry; reset revokes sessions; CSRF; forged/expired sessions; password change signs out others; hard delete; anonymised delete with credit history (email reusable); Google OIDC happy path + 6 rejection cases (aud, iss, email_verified, nonce, exp, state) | pass |
+| | Projects/uploads (`test_projects_uploads.py`): real presigned PUT of an ffmpeg-made MP4 → validated (320x240, 2 s, audio), downloaded byte-identical; text-as-video rejected and deleted; **HLS / ffconcat / DASH playlists disguised as .mp4 rejected (SSRF)**; size mismatch; 4 bad extensions; traversal file name; unverified user blocked; **user isolation (9 cross-user attempts → 404)**; anonymous → 401; project delete removes media; admin RBAC + suspension; security headers | pass |
+| | Phase 2 schema, EDL and health tests | pass |
+| 2 | Live server `uvicorn app.main:app` against the dev DB | `/api/v1/health` 200 at schema `d69d54c2a3e3`; OpenAPI lists 23 paths |
+| 3 | Engine regression `python -m unittest discover -s tests` | **PASS 16/16** |
+
+**Bugs found and fixed:** non-IP client addresses crashed audit inserts (INET column) → `client_ip()` and `audit()`
+store only valid IPs. Self-review found an SSRF risk in upload probing → magic-byte sniff + forced demuxer + tests.
+
+**Not tested:** Google sign-in against real Google (no credentials yet; token exchange mocked); SMTP delivery (memory
+backend in tests); behaviour behind a reverse proxy.
+
+---
+
 ## Phase 2 — 2026-11-27 (branch `saas/phase-2-schema`)
 
 Run on Docker Desktop (engine 29.9.3): PostgreSQL 16-alpine, Redis 7-alpine, SeaweedFS 4.55 (S3). All three healthy.

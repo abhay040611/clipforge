@@ -31,6 +31,20 @@ cd backend; .venv\Scripts\python.exe -m alembic upgrade head; .venv\Scripts\pyth
 Ports (localhost only): Postgres 55432, Redis 56379, S3 58333. If Docker Desktop shows `WSL_E_USER_NOT_FOUND`,
 quit it, run `wsl --unregister docker-desktop`, and start it again (it rebuilds its internal distro).
 
+## Backend settings (environment variables)
+| Variable | Default | Production |
+|---|---|---|
+| `ENV` | development | `production` (disables `/api/docs`, forbids console email) |
+| `COOKIE_SECURE` | false | **true** (HTTPS only) |
+| `APP_BASE_URL` / `API_BASE_URL` / `CORS_ORIGINS` | localhost | your domains |
+| `MAIL_BACKEND` | console (prints emails to the log) | `smtp` + `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | unset (Google sign-in off) | from Google Cloud console; redirect URI `API_BASE_URL/api/v1/auth/google/callback` |
+| `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION` | local SeaweedFS | your S3 provider |
+| `DATABASE_URL` or `POSTGRES_*`, `REDIS_*` | compose values | managed services |
+
+Behind a reverse proxy run `uvicorn app.main:app --proxy-headers --forwarded-allow-ips=<proxy ip>` so rate limits
+and the audit log see real client IPs.
+
 ## Capacity planning (to be measured in Phase 11)
 Phase 1 measurement on RTX 3050 6 GB: a 66 s source → transcription (large-v3-turbo, GPU) + 9:16 render + QC in
 ~47 s end to end. Multi-hour throughput is not yet measured; no throughput promises until it is.

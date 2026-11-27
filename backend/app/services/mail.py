@@ -1,0 +1,42 @@
+"""Outgoing email. Backends: console (dev), memory (tests), smtp (production)."""
+from __future__ import annotations
+
+import logging
+import smtplib
+from dataclasses import dataclass
+from email.message import EmailMessage
+
+from app.core.config import get_settings
+
+log = logging.getLogger("clipforge.mail")
+
+
+@dataclass
+class Mail:
+    to: str
+    subject: str
+    body: str
+
+
+OUTBOX: list[Mail] = []  # memory backend (tests)
+
+
+def send(to: str, subject: str, body: str) -> None:
+    s = get_settings()
+    if s.mail_backend == "memory":
+        OUTBOX.append(Mail(to, subject, body))
+    elif s.mail_backend == "smtp":
+        if not s.smtp_host:
+            raise RuntimeError("mail_backend=smtp but SMTP_HOST is not set")
+        msg = EmailMessage()
+        msg["From"], msg["To"], msg["Subject"] = s.mail_from, to, subject
+        msg.set_content(body)
+        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=10) as smtp:
+            smtp.starttls()
+            if s.smtp_user:
+                smtp.login(s.smtp_user, s.smtp_password.get_secret_value())
+            smtp.send_message(msg)
+    else:
+        if s.env == "production":
+            raise RuntimeError("console mail backend is not allowed in production")
+        log.warning("DEV EMAIL to=%s subject=%s\n%s", to, subject, body)

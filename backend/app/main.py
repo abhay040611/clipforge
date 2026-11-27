@@ -1,29 +1,53 @@
-"""ClipForge AI API. Phase 2: health only. Feature routers arrive in Phase 3 (see API_DOCUMENTATION.md)."""
+"""ClipForge AI API."""
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
+from app.api import admin, auth, google, projects
 from app.core.config import get_settings
+from app.db import session as dbs
 
-app = FastAPI(title="ClipForge AI API", version="0.2.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
-_engine = None
+settings = get_settings()
+app = FastAPI(title="ClipForge AI API", version="0.3.0",
+              docs_url=None if settings.env == "production" else "/api/docs",
+              openapi_url=None if settings.env == "production" else "/api/openapi.json")
+
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                   allow_headers=["Content-Type", "X-CSRF-Token"])
 
 
-def engine():
-    global _engine
-    if _engine is None:
-        _engine = create_engine(get_settings().sqlalchemy_url(), pool_pre_ping=True,
-                                connect_args={"connect_timeout": 3})
-    return _engine
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    resp.headers.setdefault("Cache-Control", "no-store")
+    if settings.cookie_secure:
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return resp
+
+
+@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception):  # never leak stack traces or internals
+    import logging
+    logging.getLogger("clipforge.api").exception("unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal error."})
+
+
+for r in (auth.router, auth.me_router, google.router, projects.router, admin.router):
+    app.include_router(r)
 
 
 @app.get("/api/v1/health", tags=["system"])
 def health():
     """Liveness + database reachability and migration revision. Never returns connection details."""
     try:
-        with engine().connect() as c:
+        with dbs.engine().connect() as c:
             rev = c.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
         return {"status": "ok", "database": "ok", "schema_revision": rev}
     except Exception:  # noqa: BLE001 - don't leak internals

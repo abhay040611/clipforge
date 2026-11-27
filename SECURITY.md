@@ -1,33 +1,52 @@
 # Security
 
-_Status (Phase 1): **no web-facing code exists yet**, so there is nothing to certify. This file records the threat
-model and the controls each later phase must implement and test. No security certification is claimed._
+_Status (Phase 3): authentication, sessions, authorization, uploads and the audit log are built and covered by
+automated tests (`backend/tests/`). **No independent security review or penetration test has been done, and no
+certification is claimed.**_
 
-## Findings in existing code relevant to a multi-user service
-| # | Finding | Status |
+## Implemented controls (Phase 3) and the tests that prove them
+| Control | Implementation | Test(s) |
 |---|---|---|
-| E1 | Engine work dir + transcript cache keyed by file name → cross-user transcript leak if reused as-is | Open — fix in Phase 4 adapter (per-job dirs, content-hash cache) |
-| E2 | Engine outputs to shared `output/<type>/` by file name → cross-user overwrite | Open — Phase 4 |
-| E7 | `safe_name()` strips `/ \ ..` (path traversal blocked), but distinct names collide | Traversal covered by unit test; internal names will be UUIDs |
-| — | yt-dlp URL ingest can fetch arbitrary URLs (SSRF / rights risk) | SaaS: disabled by default, allow-listed hosts, admin-gated |
+| Password hashing | argon2id (`argon2-cffi`), rehash on login when parameters change; dummy hash verified for unknown emails (timing) | `test_password_stored_as_argon2id_never_plaintext` |
+| Password policy | 10–128 chars, common-password + low-variety + contains-email-name checks | `test_weak_passwords_rejected` |
+| Sessions | 256-bit random token in `cf_session` cookie (httpOnly, SameSite=Lax, Secure when `COOKIE_SECURE=true`); only SHA-256 stored; 14-day expiry; revocable | `test_signup_verify_login_me_logout`, `test_forged_and_expired_session_cookies_rejected` |
+| CSRF | Double-submit token (`cf_csrf` cookie must equal `X-CSRF-Token` header) on every authenticated mutating request, plus SameSite=Lax | `test_csrf_required_on_mutations` |
+| Brute force | Redis rate limits per IP and per email (login 30/5 min/IP, 10/15 min/email; signup, reset, resend, token use limited); lockout 15 min after 5 failures; **fails closed** (503) if Redis is down | `test_lockout_after_repeated_failures`, `test_login_rate_limited_per_email` |
+| Account enumeration | Signup, login, resend and forgot-password give identical responses for existing and unknown emails | `test_signup_does_not_reveal_existing_accounts`, `test_wrong_password_and_unknown_email_look_the_same`, reset test |
+| Email verification / reset tokens | Random, SHA-256 at rest, single use, one live token per purpose, 48 h / 30 min expiry; reset revokes all sessions | `test_verification_token_single_use_and_expiry`, `test_password_reset_flow_revokes_sessions` |
+| Password change | Requires current password; signs out all other sessions | `test_change_password_signs_out_other_sessions` |
+| Google sign-in | OIDC code flow + PKCE (S256) + state + nonce; checks iss, aud, exp, nonce, email_verified; disabled unless configured | `test_google_*` (token exchange mocked) |
+| RBAC | `user` / `support` / `admin`; admin routes server-checked; admins can't change their own role/status; suspension kills sessions | `test_admin_rbac` |
+| Object-level authorization | Every project/asset query filtered by owner; other users' ids return **404** (no existence leak) | `test_user_isolation` |
+| Upload validation | Extension allow-list; declared vs stored size; **magic-byte sniff then forced demuxer** (mov/matroska/avi) so playlists can't trigger SSRF; ffprobe must find a video stream; duration cap; rejected files deleted | `test_upload_validates_real_video`, `test_fake_video_rejected_and_deleted`, `test_playlist_disguised_as_video_rejected`, `test_disallowed_extensions`, `test_size_mismatch_rejected` |
+| Path traversal | Storage keys are server-generated `users/<uid>/<kind>/<uuid>.<ext>`; user file name is display-only and stripped of path parts | `test_path_traversal_filename_never_reaches_storage` |
+| Private media | Only via presigned S3 URLs, 15-minute expiry | `test_upload_validates_real_video` |
+| Account deletion | Re-authentication + typed confirmation; media deleted; hard delete, or anonymisation when payments/credit history must be kept | `test_delete_account_hard`, `test_delete_account_with_credit_history_is_anonymised` |
+| Audit log | Append-only (DB trigger); auth, upload, admin, deletion events with actor + IP | `test_ledger_and_audit_are_append_only`, `test_admin_rbac` |
+| Error handling | Unhandled errors return a generic 500; health check never shows connection details | `test_health_degraded_hides_details` |
+| Headers | nosniff, X-Frame-Options DENY, Referrer-Policy, no-store; HSTS when secure cookies are on; API docs disabled when `ENV=production` | `test_security_headers` |
+| Secrets | Only from environment / git-ignored `infra/.env`; commits scanned for secret values before each phase commit | manual check per commit |
 
-## Required controls (tracked per phase)
-| Control | Phase | Tested by |
+## Known limitations / open items
+| Item | Risk | Plan |
 |---|---|---|
-| argon2id password hashing, no plaintext anywhere (incl. logs) | 3 | unit + log scan |
-| Session cookies httpOnly / Secure / SameSite=Lax, CSRF token on mutating routes | 3 | API tests |
-| Rate limiting (IP + account) and login lockout with backoff | 3 | API tests |
-| Email verification, password reset tokens: random, hashed at rest, single-use, short TTL | 3 | API tests |
-| RBAC on every route; admin routes deny non-admins | 3, 10 | API tests |
-| Object-level authorization (owner check on every project/asset/job/clip) | 3 | **isolation tests** |
-| Upload validation: ffprobe content check, type allow-list, size + duration caps, UUID storage keys | 3, 4 | API tests |
-| Private media only via short-TTL presigned URLs | 3 | API tests |
-| Secrets only from environment / secret store; never sent to the browser | 3 | config tests + repo scan |
-| Webhook signature verification + idempotent processing; never trust frontend payment success | 9 | replay tests |
-| No card data stored (provider-hosted checkout only) | 9 | schema review |
-| Audit log for auth, billing, admin and data-deletion events | 3, 9, 10 | API tests |
-| Account deletion removes user data and media (with billing records retained as legally required) | 3 | API tests |
-| Dependency vulnerability audit (pip-audit, npm audit) | 10 | CI |
+| Per-email lockout can be triggered by an attacker to block a victim for 15 min | Low (DoS only) | Phase 10: CAPTCHA-free alternative such as email unlock link |
+| Google flow never run against real Google (no client credentials yet) | Medium until tested | Test with real credentials before launch |
+| SMTP backend not exercised against a real mail server | Low | Test with provider in Phase 12 |
+| No MFA, no "active sessions" list in the UI | Medium | Phase 10 |
+| Account deletion removes media before the DB commit; a DB failure afterwards leaves an account without media | Low | Move deletion to a background job with retry (Phase 4) |
+| Behind a reverse proxy, client IPs need `uvicorn --proxy-headers --forwarded-allow-ips` | Rate limits keyed on proxy IP if misconfigured | `DEPLOYMENT.md`, Phase 12 |
+| Engine findings E1/E2 (shared work dirs/outputs) | Cross-user leak if the engine is called directly | Phase 4 adapter |
+| Dependency vulnerability audit not yet automated | Unknown | Phase 10 (pip-audit, npm audit) |
+
+## Still to build
+| Control | Phase |
+|---|---|
+| Webhook signature verification + idempotent processing; never trust frontend payment success | 9 |
+| No card data stored (provider-hosted checkout only) | 9 |
+| Credit holds with row locks (anti-bypass) | 4, 9 |
+| Engine adapter isolation (E1, E2, E7) | 4 |
+| URL ingest (yt-dlp) — disabled; if enabled: allow-listed hosts, rights confirmation, admin-gated | later |
 
 ## Reporting
 Until a security contact exists, report issues privately to the project owner.
