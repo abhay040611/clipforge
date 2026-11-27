@@ -23,3 +23,7 @@ samples/audit/bug2/
 samples/audit/watch.*
 samples/audit/*.out
 samples/audit/*.err
+
+# --- ClipForge AI Phase 1 (test copies + logs) ---
+samples/phase1/
+output/reels/p1_*

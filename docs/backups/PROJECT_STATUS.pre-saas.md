@@ -1,0 +1,195 @@
+# Project Status — ClipForge + Claude Code Editing Engine
+
+_Last updated: 2026-11-27_
+
+> **Newer test results: see `INTEGRATION_REPORT.md`.** Since this file was written, the integration audit fixed known
+> bugs #3 (loudness) and #6 (shared `work\` folder; the engine now uses `work\engine\`), fixed an A/V drift bug, and
+> enabled GPU transcription on the RTX 3050. Where the two files disagree, the report is current.
+
+This folder holds **two separate pipelines** that share FFmpeg, faster-whisper and the `input/`, `output/`, `work/` folders:
+
+| Pipeline | Entry point | What it does | Docs |
+|---|---|---|---|
+| **ClipForge** (existed before) | `clipforge.py` | Long 16:9 video → one captioned 9:16 short, rendered with Remotion | `README.md` |
+| **Editing Engine** (added 2026-11-27) | `python -m engine` | YouTube / podcast / gaming / reels edits + auto Shorts + QC + watch folder, pure FFmpeg | `ENGINE_README.md`, `CLAUDE.md` |
+
+Neither one imports the other. Nothing in ClipForge was changed.
+
+---
+
+## 1. Installed tools
+
+| Tool | Version | Where | Used by |
+|---|---|---|---|
+| FFmpeg / ffprobe | 9.1 full build (gyan.dev) | winget, on PATH | both |
+| Python | 3.12.10 | system (`python`) | engine |
+| Python venv | 3.12 | `.venv\` | ClipForge |
+| faster-whisper | 1.2.1 | system Python **and** `.venv` | both |
+| PyAV (`av`) | 19.0.2 system / **15.1.0 pinned** in `.venv` | | see Known bugs #1 |
+| ctranslate2 | 4.9.1 | system Python | faster-whisper |
+| numpy | 2.5.5 | system Python | engine (audio to whisper) |
+| yt-dlp | ≥ 2026.11.23 | `.venv` | ClipForge `--download` |
+| Node.js | 24.15.0 | system | Remotion |
+| Remotion | 4.0.547 | `remotion\node_modules` | ClipForge |
+| Whisper models | `small` (Systran), `large-v3-turbo` | `%USERPROFILE%\.cache\huggingface\hub`, plus `C:\Users\Abhay\clip-tools\models\large-v3-turbo` (ClipForge config) | engine / ClipForge |
+
+**Claude Code skills (project-local, `.claude\skills\`):**
+- Engine: `edit-video`, `make-reels`, `quality-check`, `platform-styles`
+- ClipForge: `ffmpeg-skill` (kajisho5 4.17.0) and 14 official `remotion-*` skills
+
+**Master prompt:** `CLAUDE.md`. It covers the engine workflow only; ClipForge runs from its README.
+
+---
+
+## 2. Working features (tested 2026-11-27)
+
+Engine, all tested on this PC with generated test videos and a Windows text-to-speech clip:
+
+| Feature | Command | Result |
+|---|---|---|
+| YouTube edit (silence cuts, 1920x1080, -14 LUFS) | `edit --type youtube` | QC PASS |
+| Podcast edit (gentle cuts, -16 LUFS) | `edit --type podcast` | QC PASS |
+| Gaming edit (keeps 60fps if source is 60, else 30) | `edit --type gaming` | QC PASS |
+| Reels edit (9:16, blurred background, ≤60/90s) | `edit --type reels --platform shorts` | QC PASS |
+| Real speech transcription (whisper `small`, CPU) | automatic | Transcribed word for word |
+| Word-by-word pop captions (yellow active word) | reels default / `--captions` | Rendered correctly, verified on a frame |
+| Filler-word removal ("um", "uh"…) from audio **and** captions | automatic | 0 fillers left in captions |
+| Auto Shorts from a long video | `clips --count N --auto` | 2/2 clips QC PASS |
+| Claude-picked Shorts | `clips --clips-file work\engine\<name>\clips.json` | Same render path as auto, works |
+| Final QC (resolution, fps, length, loudness, true peak, black frames, freeze, dead air, captions) | runs after every render, or `qc` | Works; FAIL exits with code 2 |
+| Loudness auto-fix (one re-render with post-gain + limiter) | automatic on loudness FAIL | Fixed a clip from -17.2 to -14.0 LUFS |
+| GPU → CPU fallback for transcription | automatic | Falls back and logs why |
+| Watch folder (fully automatic) | `watch [--reels N]` | Dropped file edited, QC PASS, moved to `input\_done` |
+| Thumbnail + QC report beside every output | automatic | `.jpg` + `.qc.json` written |
+
+ClipForge: working as described in `README.md`. Not re-tested in this session.
+
+---
+
+## 3. Failed or untested features
+
+| Item | Status |
+|---|---|
+| Engine on a **real camera / phone recording** | Untested. Only generated test patterns + TTS speech so far |
+| **Hindi / Hinglish** transcription quality | Untested. Use `--language hi`; `--model medium` or `large-v3` for accuracy |
+| Long videos (30 min+) end to end | Untested. Expect a slow CPU transcription |
+| GPU transcription | **Fails**: CUDA libraries missing (see section 8); CPU fallback works |
+| `scripts\install.ps1` | Never run. Everything was installed by hand. It installs into **system Python**, not `.venv` |
+| Engine running inside ClipForge's `.venv` | Untested. The engine was only run with system Python |
+| `edit --reframe crop` | Code path exists, not rendered in a test |
+| Vertical source → YouTube (16:9) output | Untested (`fit` / `blur` should handle it) |
+| ClipForge pipeline | Not re-tested this session |
+
+---
+
+## 4. Known bugs and limitations
+
+1. **PyAV version clash.** faster-whisper 1.2.1 calls `av.open(metadata_errors=...)`, which PyAV 16+ removed.
+   - Engine: worked around by passing audio samples to whisper, so any `av` version works.
+   - ClipForge: worked around by pinning `av==15.1.0` in `.venv`. Don't upgrade it.
+2. **FFmpeg AAC encoder can hang** on some audio at 192k with the default coder. The engine uses `-aac_coder fast` plus a render timeout watchdog. Don't remove either.
+3. **Loudness auto-fix can land ~1.5 LU under target** when peaks hit the limiter, e.g. -15.5 vs -14 LUFS. That still passes QC (±1.5 LU), but it's close to the edge on very dynamic audio.
+4. **Highlight auto-pick is basic** (audio energy + speech density + a short hook-word list). For good Shorts let Claude pick the moments (`make-reels` skill).
+5. **Caption font**: reels use Arial Black and subtitles use Arial. Both are present on Windows, but no custom fonts are bundled.
+6. **Shared folders**: both pipelines write to `output\` and `work\`. The engine uses `output\<type>\` and `work\<video name>\`. A video with the same name processed by both pipelines shares one `work\engine\<name>\` folder; their file names differ, so nothing is overwritten, but it's mixed.
+7. **No pre-approved commands for Claude**: the engine's `.claude\settings.json` permission allow-list was not written, so Claude asks before running each engine command.
+8. **Deep paths**: ctranslate2 can fail to load its DLL from very long folder paths. `C:\Users\Abhay\clipforge` is fine.
+
+---
+
+## 5. Installation instructions
+
+From a fresh Windows machine, in PowerShell, in `C:\Users\Abhay\clipforge`:
+
+```powershell
+winget install -e --id Python.Python.3.12
+winget install -e --id Gyan.FFmpeg
+winget install -e --id OpenJS.NodeJS
+```
+Reopen the terminal so FFmpeg is on PATH, then:
+
+```powershell
+# Editing engine (system Python)
+python -m pip install "faster-whisper>=1.0" numpy
+
+# ClipForge (venv + Remotion)
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd remotion; npm ci; cd ..
+```
+
+Check:
+```powershell
+ffmpeg -version
+python -c "import faster_whisper; print('ok')"
+python -m engine --help
+```
+
+The first engine transcription downloads the whisper `small` model (~500 MB) into `%USERPROFILE%\.cache\huggingface\hub`.
+
+---
+
+## 6. How to run the editing engine
+
+Run from `C:\Users\Abhay\clipforge`:
+
+```powershell
+python -m engine edit <video> --type youtube|podcast|gaming|reels [--platform shorts|tiktok|instagram]
+python -m engine clips <video> --count 5 [--auto | --clips-file work\engine\<name>\clips.json] [--platform shorts]
+python -m engine transcribe <video>
+python -m engine qc <file> --type <type>
+python -m engine watch --reels 3
+```
+
+Options: `--captions` / `--no-captions`, `--reframe fit|crop|blur`, `--no-cuts`, `--language hi|en`, `--model tiny|base|small|medium|large-v3`.
+
+All styles (pacing, captions, loudness, size, QC limits) live in `config\presets.json`.
+
+**With Claude Code:** open this folder and ask, e.g. "input\podcast\ep12.mp4 edit karo aur 5 shorts banao". Claude follows `CLAUDE.md` and the four engine skills.
+
+---
+
+## 7. How to process a real video
+
+1. Copy the video into the matching folder, e.g. `input\youtube\myvideo.mp4`. Use short file names with no special characters.
+2. Edit it:
+   ```powershell
+   python -m engine edit input\youtube\myvideo.mp4 --type youtube --language hi
+   ```
+3. Read the QC table at the end:
+   - **PASS**: done.
+   - **FAIL**: see `.claude\skills\quality-check\SKILL.md` for each fix.
+4. Collect the results from `output\youtube\`:
+   - `myvideo_youtube.mp4`: the edited video
+   - `.jpg`: thumbnail
+   - `.qc.json`: QC report
+   - `work\engine\myvideo\`: transcript, cut plan, captions
+5. Check the `Cut plan: … % removed` log line. If more than ~45% was removed on YouTube (or ~30% on a podcast), the cuts are too aggressive: raise `min_silence` in `config\presets.json` and run it again.
+6. **Shorts from the same video:**
+   ```powershell
+   python -m engine transcribe input\youtube\myvideo.mp4
+   ```
+   Pick moments from `work\engine\myvideo\transcript.txt` (or ask Claude) and write them to `work\engine\myvideo\clips.json` as `[{"start": 312.4, "end": 356.0, "title": "hook_name"}]`. Then render:
+   ```powershell
+   python -m engine clips input\youtube\myvideo.mp4 --clips-file work\engine\myvideo\clips.json
+   ```
+7. Watch every output yourself once before delivering to a client. QC catches technical problems, not bad edits.
+
+---
+
+## 8. GPU acceleration requirements
+
+Right now **all transcription runs on the CPU** because `cublas64_12.dll` (CUDA 12 cuBLAS) is not installed. FFmpeg rendering also uses the CPU (libx264).
+
+**To enable GPU transcription (faster-whisper / ctranslate2 4.x):**
+- An NVIDIA GPU with a recent driver (check with `nvidia-smi`).
+- CUDA 12 **cuBLAS** and **cuDNN 9** libraries, installed one of two ways:
+  ```powershell
+  python -m pip install nvidia-cublas-cu12 nvidia-cudnn-cu12
+  ```
+  - Then add each package's `bin` folder (under `site-packages\nvidia\cublas\bin` and `...\cudnn\bin`) to `PATH`. For ClipForge, do the same inside `.venv`; see how `C:\Users\Abhay\clip-tools\whisper_env.py` sets the DLL path.
+  - Or install the NVIDIA CUDA Toolkit 12.x + cuDNN 9 system-wide.
+- Check: `python -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())"` should print 1 or more.
+- No engine code change is needed: it tries `cuda` / `float16` first and falls back to CPU by itself.
+
+**Optional GPU video encoding (not implemented):** NVIDIA NVENC (`-c:v h264_nvenc`) would speed up rendering. That needs a code change in `engine\render.py` and different QC tolerances. Not done yet.

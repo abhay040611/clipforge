@@ -1,5 +1,29 @@
 # Project Status — ClipForge + Claude Code Editing Engine
 
+## ClipForge AI (SaaS) — phase tracker
+
+_Updated 2026-11-27 · branch `saas/phase-1-audit` · baseline tag `baseline-pre-saas`_
+
+| Phase | Status | Evidence |
+|---|---|---|
+| 1. Audit + architecture | **Done** | `docs/PHASE1_AUDIT.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `TEST_REPORT.md` (16/16 unit tests, engine E2E QC PASS) |
+| 2–12 | Not started | see `ROADMAP.md` |
+
+**Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
+schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
++ plan); baseline git tag.
+
+**Known limitations found in Phase 1:**
+- Legacy `clipforge.py` Remotion render fails (`No frame found at position …`), reproduced twice; undiagnosed.
+- Engine is single-tenant: work dir / transcript cache / outputs keyed by file name (E1, E2), `sys.exit` in library
+  code (E3), whole audio in RAM (E4), clip renders decode from t=0 (E5), no progress/cancel (E6). Fixed in Phase 4 via an adapter.
+- No SaaS code exists yet: no API, DB, auth, billing, web UI, AI moment detection.
+- Docker daemon not running; PostgreSQL / Redis not installed (needed from Phase 2).
+
+The original status document follows unchanged (backup: `docs/backups/PROJECT_STATUS.pre-saas.md`).
+
+---
+
 _Last updated: 2026-11-27_
 
 > **Newer test results: see `INTEGRATION_REPORT.md`.** Since this file was written, the integration audit fixed known
