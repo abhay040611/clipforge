@@ -25,7 +25,7 @@ copy infra\.env.example infra\.env          # then replace every CHANGE_ME
 copy infra\s3.json.example infra\s3.json    # same S3 keys as in .env
 docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait
 python -m venv backend\.venv
-backend\.venv\Scripts\python.exe -m pip install -r backendequirements.lock.txt
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.lock.txt
 cd backend; .venv\Scripts\python.exe -m alembic upgrade head; .venv\Scripts\python.exe -m pytest -q
 ```
 Ports (localhost only): Postgres 55432, Redis 56379, S3 58333. If Docker Desktop shows `WSL_E_USER_NOT_FOUND`,
