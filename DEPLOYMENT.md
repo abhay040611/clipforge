@@ -16,11 +16,20 @@ Remotion, and optionally CUDA 12 cuBLAS + cuDNN 9 for GPU transcription.
 | `worker-ai` | Python | horizontal | LLM calls (I/O bound) |
 | `postgres` | PostgreSQL 16 | 1 + backups | managed DB recommended |
 | `redis` | Redis 7 | 1 | broker, rate limits |
-| object storage | MinIO (dev) / any S3-compatible (prod) | — | lifecycle rules for temp + renders |
+| object storage | SeaweedFS (dev) / any S3-compatible (prod) | — | lifecycle rules for temp + renders |
 | reverse proxy | Caddy or nginx | 1+ | TLS, upload size limits |
 
-Local development will use `infra/docker-compose.yml` (Phase 2). Docker Desktop is installed on the dev PC but its
-daemon was not running during the Phase 1 audit.
+## Local development infrastructure (Phase 2, working)
+```powershell
+copy infra\.env.example infra\.env          # then replace every CHANGE_ME
+copy infra\s3.json.example infra\s3.json    # same S3 keys as in .env
+docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait
+python -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backendequirements.lock.txt
+cd backend; .venv\Scripts\python.exe -m alembic upgrade head; .venv\Scripts\python.exe -m pytest -q
+```
+Ports (localhost only): Postgres 55432, Redis 56379, S3 58333. If Docker Desktop shows `WSL_E_USER_NOT_FOUND`,
+quit it, run `wsl --unregister docker-desktop`, and start it again (it rebuilds its internal distro).
 
 ## Capacity planning (to be measured in Phase 11)
 Phase 1 measurement on RTX 3050 6 GB: a 66 s source → transcription (large-v3-turbo, GPU) + 9:16 render + QC in

@@ -27,3 +27,6 @@ samples/audit/*.err
 # --- ClipForge AI Phase 1 (test copies + logs) ---
 samples/phase1/
 output/reels/p1_*
+backend/.venv/
+.env
+infra/s3.json

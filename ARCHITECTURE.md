@@ -1,6 +1,7 @@
 # ClipForge AI — Architecture
 
-_Status: **proposed** (Phase 1). Nothing below the "Current system" section is built yet. Phase 2 turns this into a
+_Status: Phase 2 built the schema (`backend/app/db/models.py`, migration `d69d54c2a3e3`), the EDL schema
+(`backend/app/schemas/edl.py`) and local infra; the rest is still **proposed**. Nothing below the "Current system" section is built yet. Phase 2 turns this into a
 reviewed schema and service contracts; each later phase updates this file with what actually exists._
 
 ---
@@ -29,7 +30,7 @@ Single user, single process, local files, no network services.
                                     │ HTTPS JSON + SSE (job progress)              │ presigned PUT/GET
                     ┌───────────────▼──────────────────┐                ┌──────────▼──────────┐
                     │ backend/app  (FastAPI)           │                │ Object storage (S3   │
-                    │ auth · projects · uploads · jobs │──signs URLs───►│ API: MinIO dev /     │
+                    │ auth · projects · uploads · jobs │──signs URLs───►│ API: SeaweedFS dev /     │
                     │ clips/EDL · exports · billing    │                │ any S3 in prod)      │
                     │ webhooks · credits · admin       │                └──────────▲──────────┘
                     └──────┬──────────────┬────────────┘                           │

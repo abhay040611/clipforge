@@ -4,6 +4,27 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 2 — 2026-11-27 (branch `saas/phase-2-schema`)
+
+Run on Docker Desktop (engine 29.9.3): PostgreSQL 16-alpine, Redis 7-alpine, SeaweedFS 4.55 (S3). All three healthy.
+Each DB test run creates a throwaway database, migrates it, and drops it afterwards (verified: 0 left behind).
+
+| # | Test | Command | Result |
+|---|---|---|---|
+| 1 | Backend suite (29 tests) | `cd backend; .venv\Scripts\python.exe -m pytest -q` | **PASS 29/29** (5.5 s) |
+| | EDL schema: valid sample, JSON round trip, 9 invalid documents rejected, exported JSON schema current | `tests/test_edl.py` | 12/12 |
+| | Migration creates every model table; **autogenerate diff between models and migration is empty**; downgrade to base then upgrade again | `tests/test_schema.py` | pass |
+| | DB-enforced: case-insensitive unique email; role CHECK; webhook event idempotency (provider + event id); unique provider payment id; credit balance can't drop below holds; ledger idempotency key; one live subscription per user; job progress / status / idempotency checks | `tests/test_schema.py` | pass |
+| | DB-enforced append-only: UPDATE/DELETE on `credit_ledger` and `audit_logs` raise; ON DELETE SET NULL may clear a link but not rewrite it | `tests/test_schema.py` | pass |
+| | Deleting a user cascades content; blocked when payments or credit history exist (→ soft delete) | `tests/test_schema.py` | pass |
+| | `/api/v1/health` reports schema revision; when DB is down returns 503 without leaking host/password | `tests/test_health.py` | pass |
+| 2 | Dev database migrated | `alembic upgrade head` | at `d69d54c2a3e3 (head)` |
+| 3 | Engine regression tests (Phase 1) | `python -m unittest discover -s tests` | **PASS 16/16** — engine untouched |
+
+Not tested in Phase 2: S3 bucket operations (no storage client yet — Phase 3), Redis usage (queue arrives in Phase 4).
+
+---
+
 ## Phase 1 — 2026-11-27 (branch `saas/phase-1-audit`)
 
 All runs below were actually executed on this PC (RTX 3050 6 GB, Python 3.12.10, FFmpeg 9.1) on **copies** of

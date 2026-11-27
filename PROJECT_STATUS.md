@@ -2,23 +2,32 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-1-audit` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-27 · branch `saas/phase-2-schema` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
 | 1. Audit + architecture | **Done** | `docs/PHASE1_AUDIT.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `TEST_REPORT.md` (16/16 unit tests, engine E2E QC PASS) |
-| 2–12 | Not started | see `ROADMAP.md` |
+| 2. Schema + infra | **Done** | `backend/` (29/29 tests), `infra/docker-compose.yml`, migration `d69d54c2a3e3` |
+| 3–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 2:** backend venv (`backend/.venv`, pinned lock file); docker-compose with Postgres 16, Redis 7,
+SeaweedFS S3 (localhost-only, passwords from git-ignored `infra/.env`); 25-table schema + Alembic migration with
+DB-level guards (idempotent webhooks, no overspending credits, append-only ledger/audit); EDL schema + exported JSON
+schema; `/api/v1/health`.
+
+**Phase 2 notes:** MinIO's Docker Hub image is no longer published, so object storage is SeaweedFS. Accounts with
+payments or credit history can't be hard-deleted; Phase 3 account deletion = anonymise + delete media. Docker Desktop's
+internal WSL distro was broken (`WSL_E_USER_NOT_FOUND`) and was rebuilt with `wsl --unregister docker-desktop`.
 
 **Known limitations found in Phase 1:**
 - Legacy `clipforge.py` Remotion render fails (`No frame found at position …`), reproduced twice; undiagnosed.
 - Engine is single-tenant: work dir / transcript cache / outputs keyed by file name (E1, E2), `sys.exit` in library
   code (E3), whole audio in RAM (E4), clip renders decode from t=0 (E5), no progress/cancel (E6). Fixed in Phase 4 via an adapter.
 - No SaaS code exists yet: no API, DB, auth, billing, web UI, AI moment detection.
-- Docker daemon not running; PostgreSQL / Redis not installed (needed from Phase 2).
 
 The original status document follows unchanged (backup: `docs/backups/PROJECT_STATUS.pre-saas.md`).
 

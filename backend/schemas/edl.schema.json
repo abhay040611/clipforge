@@ -1,0 +1,598 @@
+{
+  "$defs": {
+    "Audio": {
+      "additionalProperties": false,
+      "properties": {
+        "enhance": {
+          "default": true,
+          "title": "Enhance",
+          "type": "boolean"
+        },
+        "denoise": {
+          "default": true,
+          "title": "Denoise",
+          "type": "boolean"
+        },
+        "target_lufs": {
+          "default": -14,
+          "maximum": -8,
+          "minimum": -30,
+          "title": "Target Lufs",
+          "type": "number"
+        },
+        "true_peak_db": {
+          "default": -1.0,
+          "maximum": 0,
+          "minimum": -6,
+          "title": "True Peak Db",
+          "type": "number"
+        },
+        "music": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Music"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Audio",
+      "type": "object"
+    },
+    "BRoll": {
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "d": {
+          "exclusiveMinimum": 0,
+          "title": "D",
+          "type": "number"
+        },
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "license": {
+          "enum": [
+            "user_upload",
+            "stock",
+            "generated"
+          ],
+          "title": "License",
+          "type": "string"
+        },
+        "license_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "License Ref"
+        },
+        "transition": {
+          "default": "crossfade",
+          "enum": [
+            "cut",
+            "crossfade",
+            "slide",
+            "zoom"
+          ],
+          "title": "Transition",
+          "type": "string"
+        },
+        "layout": {
+          "default": "full",
+          "enum": [
+            "full",
+            "pip",
+            "split"
+          ],
+          "title": "Layout",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "d",
+        "asset_id",
+        "license"
+      ],
+      "title": "BRoll",
+      "type": "object"
+    },
+    "Box": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "w": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "W",
+          "type": "number"
+        },
+        "h": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "H",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "Captions": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "template": {
+          "default": "bold_pop",
+          "maxLength": 40,
+          "title": "Template",
+          "type": "string"
+        },
+        "font": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Font"
+        },
+        "font_size": {
+          "default": 72,
+          "maximum": 200,
+          "minimum": 12,
+          "title": "Font Size",
+          "type": "integer"
+        },
+        "position": {
+          "$ref": "#/$defs/Position",
+          "default": {
+            "x": 0.5,
+            "y": 0.72
+          }
+        },
+        "language_mode": {
+          "default": "source",
+          "enum": [
+            "source",
+            "english",
+            "hindi_devanagari",
+            "hinglish_latin"
+          ],
+          "title": "Language Mode",
+          "type": "string"
+        },
+        "words_per_card": {
+          "default": 3,
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Words Per Card",
+          "type": "integer"
+        },
+        "words": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Word"
+          },
+          "title": "Words",
+          "type": "array"
+        }
+      },
+      "title": "Captions",
+      "type": "object"
+    },
+    "Effect": {
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "d": {
+          "default": 0.5,
+          "exclusiveMinimum": 0,
+          "title": "D",
+          "type": "number"
+        },
+        "type": {
+          "enum": [
+            "punch_in",
+            "zoom",
+            "shake",
+            "highlight",
+            "flash"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "scale": {
+          "default": 1.1,
+          "maximum": 2,
+          "minimum": 1,
+          "title": "Scale",
+          "type": "number"
+        }
+      },
+      "required": [
+        "t",
+        "type"
+      ],
+      "title": "Effect",
+      "type": "object"
+    },
+    "FramingKey": {
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "mode": {
+          "enum": [
+            "track",
+            "fixed",
+            "fit",
+            "blur",
+            "split"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subject"
+        },
+        "box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Box"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "t",
+        "mode"
+      ],
+      "title": "FramingKey",
+      "type": "object"
+    },
+    "Music": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "license": {
+          "enum": [
+            "user_upload",
+            "stock",
+            "generated"
+          ],
+          "title": "License",
+          "type": "string"
+        },
+        "gain_db": {
+          "default": -18,
+          "maximum": 0,
+          "minimum": -60,
+          "title": "Gain Db",
+          "type": "number"
+        },
+        "duck": {
+          "default": true,
+          "title": "Duck",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "asset_id",
+        "license"
+      ],
+      "title": "Music",
+      "type": "object"
+    },
+    "Position": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "default": 0.72,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "title": "Position",
+      "type": "object"
+    },
+    "Segment": {
+      "additionalProperties": false,
+      "properties": {
+        "src_in": {
+          "minimum": 0,
+          "title": "Src In",
+          "type": "number"
+        },
+        "src_out": {
+          "minimum": 0,
+          "title": "Src Out",
+          "type": "number"
+        }
+      },
+      "required": [
+        "src_in",
+        "src_out"
+      ],
+      "title": "Segment",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "minLength": 1,
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "fps": {
+          "exclusiveMinimum": 0,
+          "title": "Fps",
+          "type": "number"
+        },
+        "duration_s": {
+          "exclusiveMinimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "asset_id",
+        "fps",
+        "duration_s"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Title": {
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "d": {
+          "exclusiveMinimum": 0,
+          "title": "D",
+          "type": "number"
+        },
+        "text": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "style": {
+          "default": "card",
+          "title": "Style",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "d",
+        "text"
+      ],
+      "title": "Title",
+      "type": "object"
+    },
+    "Word": {
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "d": {
+          "exclusiveMinimum": 0,
+          "title": "D",
+          "type": "number"
+        },
+        "text": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "emph": {
+          "default": false,
+          "title": "Emph",
+          "type": "boolean"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Speaker"
+        }
+      },
+      "required": [
+        "t",
+        "d",
+        "text"
+      ],
+      "title": "Word",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "edl_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Edl Version",
+      "type": "integer"
+    },
+    "aspect": {
+      "enum": [
+        "9:16",
+        "1:1",
+        "16:9",
+        "4:5"
+      ],
+      "title": "Aspect",
+      "type": "string"
+    },
+    "preset": {
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Preset",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "segments": {
+      "items": {
+        "$ref": "#/$defs/Segment"
+      },
+      "minItems": 1,
+      "title": "Segments",
+      "type": "array"
+    },
+    "captions": {
+      "$ref": "#/$defs/Captions",
+      "default": {
+        "enabled": true,
+        "template": "bold_pop",
+        "font": null,
+        "font_size": 72,
+        "position": {
+          "x": 0.5,
+          "y": 0.72
+        },
+        "language_mode": "source",
+        "words_per_card": 3,
+        "words": []
+      }
+    },
+    "framing": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/FramingKey"
+      },
+      "title": "Framing",
+      "type": "array"
+    },
+    "broll": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/BRoll"
+      },
+      "title": "Broll",
+      "type": "array"
+    },
+    "audio": {
+      "$ref": "#/$defs/Audio",
+      "default": {
+        "enhance": true,
+        "denoise": true,
+        "target_lufs": -14.0,
+        "true_peak_db": -1.0,
+        "music": null
+      }
+    },
+    "titles": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Title"
+      },
+      "title": "Titles",
+      "type": "array"
+    },
+    "effects": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Effect"
+      },
+      "title": "Effects",
+      "type": "array"
+    }
+  },
+  "required": [
+    "aspect",
+    "preset",
+    "source",
+    "segments"
+  ],
+  "title": "EDL",
+  "type": "object"
+}

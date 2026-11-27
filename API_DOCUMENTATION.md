@@ -1,7 +1,18 @@
 # API Documentation
 
-_Status (Phase 1): **no HTTP API exists yet.** The only interfaces today are the CLIs below. The SaaS API is designed
-in Phase 2 and built from Phase 3; this file will be generated from the FastAPI OpenAPI schema and kept in sync._
+_Status (Phase 2): one route exists, `GET /api/v1/health` (below). Interactive docs: `/api/docs`. Feature routes are built from
+Phase 3; this file will then be generated from the FastAPI OpenAPI schema and kept in sync._
+
+## Implemented HTTP routes
+| Route | Response |
+|---|---|
+| `GET /api/v1/health` | `200 {"status":"ok","database":"ok","schema_revision":"…"}` or `503 {"status":"degraded","database":"unreachable"}` (no connection details) |
+
+Run: `cd backend; .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000`
+
+## EDL (edit decision list)
+Pydantic model `backend/app/schemas/edl.py`; JSON Schema for the web editor `backend/schemas/edl.schema.json`
+(regenerate: `python -m app.schemas.export`; a test fails if it is stale).
 
 ## Existing CLI interfaces (working, tested)
 
