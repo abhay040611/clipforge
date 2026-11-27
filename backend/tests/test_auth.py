@@ -135,7 +135,8 @@ def test_change_password_signs_out_other_sessions():
 
 
 def test_delete_account_hard(migrated):
-    c = user_client("mia@example.com")
+    # unverified account: no signup credits, so no credit history -> real hard delete
+    c = user_client("mia@example.com", verify=False)
     c.post("/api/v1/projects", json={"name": "p"}, headers=csrf(c))
     assert c.request("DELETE", "/api/v1/me", headers=csrf(c), json={"password": "wrong", "confirm": "DELETE"}).status_code == 401
     assert c.request("DELETE", "/api/v1/me", headers=csrf(c), json={"password": PW, "confirm": "DELETE"}).status_code == 200
@@ -204,3 +205,16 @@ def test_google_rejects_bad_id_tokens(monkeypatch, patch):
 def test_google_rejects_state_mismatch(monkeypatch):
     _, r = _google_flow(monkeypatch, tamper_state=True)
     assert r.status_code == 400
+
+
+def test_signup_credits_granted_once_on_verification(migrated):
+    c = user_client("pia@example.com")
+    assert c.get("/api/v1/credits").json()["available"] == 30
+    (uid,), = sql(migrated, "SELECT id FROM users WHERE email = 'pia@example.com'")
+    from app.api.auth import grant_signup_credits
+    from app.db import session as dbs
+    from app.db.models import User
+    with dbs._factory() as db:  # a second verification path (e.g. Google link) must not grant again
+        grant_signup_credits(db, db.get(User, uid))
+        db.commit()
+    assert c.get("/api/v1/credits").json()["available"] == 30

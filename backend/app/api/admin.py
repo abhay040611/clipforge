@@ -23,6 +23,12 @@ class StatusIn(BaseModel):
     status: str  # active | suspended
 
 
+class CreditsIn(BaseModel):
+    amount: int  # positive adds, negative removes (never below what running jobs hold)
+    note: str
+    idempotency_key: str
+
+
 class RoleIn(BaseModel):
     role: str  # user | support | admin
 
@@ -82,3 +88,23 @@ def audit_log(limit: int = 100, action: str | None = None, _: User = Depends(adm
     return [{"id": a.id, "actor_id": str(a.actor_id) if a.actor_id else None, "action": a.action,
              "target": f"{a.target_type}:{a.target_id}" if a.target_type else None, "ip": str(a.ip) if a.ip else None,
              "meta": a.meta, "at": a.created_at.isoformat()} for a in db.scalars(stmt)]
+
+
+@router.post("/users/{user_id}/credits")
+def adjust_credits(user_id: uuid.UUID, body: CreditsIn, request: Request, actor: User = Depends(admin_only),
+                   db: DB = Depends(get_db)):
+    from app.services import credits
+    if body.amount == 0 or abs(body.amount) > 1_000_000 or not body.note.strip():
+        raise HTTPException(422, "amount must be non-zero (max 1,000,000) and a note is required")
+    u = db.get(User, user_id)
+    if not u or u.status == "deleted":
+        raise HTTPException(404, "Not found.")
+    try:
+        applied = credits.grant(db, u.id, body.amount, key=f"admin:{body.idempotency_key}", kind="admin_adjust",
+                                actor_id=actor.id, note=body.note[:255])
+    except credits.InsufficientCredits:
+        raise HTTPException(409, "That would take the balance below credits held by running jobs.")
+    if applied:
+        audit(db, "admin.credits", actor.id, "user", u.id, client_ip(request), amount=body.amount, note=body.note)
+    db.commit()
+    return {"applied": applied, **credits.balance(db, u.id)}

@@ -108,6 +108,14 @@ def send_verify(db: DB, user: User) -> None:
               f"This link expires in {s.verify_token_ttl_hours} hours.")
 
 
+def grant_signup_credits(db: DB, user: User) -> None:
+    """Free credits, once per account (idempotency key), on first email verification."""
+    from app.services import credits
+    amount = get_settings().free_signup_credits
+    if amount > 0:
+        credits.grant(db, user.id, amount, key=f"signup-bonus:{user.id}", note="free signup credits")
+
+
 def revoke_all_sessions(db: DB, user_id, except_id=None) -> None:
     q = update(Session).where(Session.user_id == user_id, Session.revoked_at.is_(None))
     if except_id:
@@ -187,6 +195,7 @@ def verify_email(body: TokenIn, request: Request, db: DB = Depends(get_db)):
     ratelimit.hit("token-ip", client_ip(request) or "unknown", limit=30, window_s=900)
     user = consume_token(db, body.token, "verify_email")
     user.email_verified_at = user.email_verified_at or now()
+    grant_signup_credits(db, user)
     audit(db, "auth.email_verified", user.id, "user", user.id, client_ip(request))
     db.commit()
     return {"status": "ok"}

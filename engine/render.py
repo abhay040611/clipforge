@@ -57,24 +57,24 @@ def master_chain(preset: dict, gain_db: float) -> list[str]:
                     "aresample=48000"]
 
 
-def _measure_cut_audio(src: Path, expr: str, preset: dict, job: Path, gain_db: float) -> float:
+def _measure_cut_audio(src: Path, expr: str, preset: dict, job: Path, gain_db: float, seek: float = 0.0) -> float:
     graph = (f"[0:a]asetnsamples=n=8:p=0,aselect='{expr}',asetpts=N/SR/TB,asetnsamples=n=1024:p=0," + ",".join(master_chain(preset, gain_db))
              + ",ebur128=peak=true[m]")
     script = job / "loudness_filter.txt"
     script.write_text(graph, encoding="utf-8")
-    proc = ffmpeg(["-i", src.resolve(), "-vn", "-/filter_complex", script.name, "-map", "[m]",
+    proc = ffmpeg([*_seek_args(seek), "-i", src.resolve(), "-vn", "-/filter_complex", script.name, "-map", "[m]",
                    "-f", "null", "-"], cwd=job)
     summary = proc.stderr[proc.stderr.rfind("Summary:"):]
     m = re.search(r"I:\s+(-?[\d.]+) LUFS", summary)
     return float(m.group(1)) if m else -99.0
 
 
-def tune_loudness(src: Path, expr: str, preset: dict, job: Path, start_gain: float = 0.0) -> float:
+def tune_loudness(src: Path, expr: str, preset: dict, job: Path, start_gain: float = 0.0, seek: float = 0.0) -> float:
     """Audio-only passes: adjust gain until the mastered cut audio is within 0.3 LU of target."""
     target = preset["loudness"]["target_lufs"]
     gain, best = start_gain, (99.0, start_gain)
     for _ in range(5):
-        lufs = _measure_cut_audio(src, expr, preset, job, gain)
+        lufs = _measure_cut_audio(src, expr, preset, job, gain, seek)
         if lufs < -70:  # (near) silent: nothing to tune
             return gain
         diff = target - lufs
@@ -86,19 +86,30 @@ def tune_loudness(src: Path, expr: str, preset: dict, job: Path, start_gain: flo
     return best[1]
 
 
+def _seek_args(seek: float) -> list[str]:
+    return ["-ss", f"{seek:.6f}"] if seek > 0 else []
+
+
 def render(src: Path, keeps: list[Range], preset: dict, job: Path, out: Path,
-           captions: Path | None = None, has_audio: bool = True, gain_db: float | None = None) -> float:
-    """Renders the video. gain_db=None tunes loudness first. Returns the gain used."""
+           captions: Path | None = None, has_audio: bool = True, gain_db: float | None = None,
+           seek: float = 0.0) -> float:
+    """Renders the video. gain_db=None tunes loudness first. Returns the gain used.
+
+    seek > 0: input-seek to that source time first (keeps stay in source time). Used for clips from long sources so
+    ffmpeg doesn't decode everything before the clip. 0 (default) = original behaviour."""
     fps = preset["fps"]
     w, h = preset["width"], preset["height"]
     keeps = snap(keeps, fps)
+    if seek > 0:
+        seek = round(seek * fps) / fps  # frame grid, like the keeps
+        keeps = [[a - seek, b - seek] for a, b in keeps]
     expr = sum_expr([f"between(t,{a:.4f},{b - 0.0001:.4f})" for a, b in keeps])
     # Video: shift the window by half a frame so float error can't drop a segment's first frame
     # (each dropped frame = 1 frame of A/V drift; found in integration audit)
     half = 0.5 / fps
     vexpr = sum_expr([f"between(t,{a - half:.5f},{b - half - 0.00001:.5f})" for a, b in keeps])
     if gain_db is None:
-        gain_db = tune_loudness(src, expr, preset, job) if has_audio else 0.0
+        gain_db = tune_loudness(src, expr, preset, job, seek=seek) if has_audio else 0.0
 
     vchain = [f"[0:v]fps={fps}", f"select='{vexpr}'", "setpts=N/FRAME_RATE/TB",
               reframe_filter(preset.get("reframe", "fit"), w, h)]
@@ -118,7 +129,7 @@ def render(src: Path, keeps: list[Range], preset: dict, job: Path, out: Path,
     script = job / "filter.txt"
     script.write_text(graph, encoding="utf-8")
 
-    args = ["-i", src.resolve()]
+    args = [*_seek_args(seek), "-i", src.resolve()]
     if not has_audio:
         args += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
     v = preset["video"]

@@ -27,8 +27,15 @@ def need(tool: str) -> str:
     return path
 
 
+# Optional replacement for run(), installed by a host such as the ClipForge AI worker to report progress and to kill
+# commands on cancel. Same signature and return type as run(). None (the default) = the CLI behaviour below.
+RUN_HOOK = None
+
+
 def run(cmd: list[str], cwd: Path | None = None, timeout: float | None = None) -> subprocess.CompletedProcess:
     """Run a command. Raises with stderr tail on failure."""
+    if RUN_HOOK is not None:
+        return RUN_HOOK([str(c) for c in cmd], cwd=cwd, timeout=timeout)
     proc = subprocess.run(
         [str(c) for c in cmd],
         cwd=str(cwd) if cwd else None,

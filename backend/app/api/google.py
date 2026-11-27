@@ -18,7 +18,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DB
 
-from app.api.auth import find_user
+from app.api.auth import find_user, grant_signup_credits
 from app.api.deps import client_ip, now, start_session
 from app.core import ratelimit
 from app.core.config import get_settings
@@ -102,6 +102,7 @@ def callback(request: Request, code: str = "", state: str = "", db: DB = Depends
                     email_verified_at=now())
         db.add(user)
         db.flush()
+        grant_signup_credits(db, user)
         audit(db, "auth.signup", user.id, "user", user.id, ip, method="google")
     if not link:
         # Google verified the address, so linking to an existing account with the same email is safe

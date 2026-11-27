@@ -56,6 +56,15 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 20 * 1024 ** 3   # 20 GB hard ceiling; plans set lower limits in Phase 9
     max_source_seconds: int = 4 * 3600
 
+    # --- jobs / workers
+    queue_mode: str = "celery"         # "celery" (real workers) | "manual" (tests call run_job themselves)
+    broker_db: int = 1                 # Redis database used as the Celery broker
+    worker_scratch: str = str(REPO_ROOT / "work" / "saas")  # per-job temp dirs, deleted after each job
+    whisper_model: str = "auto"        # auto = large-v3-turbo on GPU, small on CPU
+    transcribe_chunk_s: float = 600.0
+    max_clips_per_job: int = 20
+    free_signup_credits: int = 30      # granted once, on email verification
+
     # --- email: "console" (dev: logs the email), "memory" (tests) or "smtp"
     mail_backend: str = "console"
     mail_from: str = "ClipForge AI <no-reply@clipforge.local>"
@@ -73,6 +82,11 @@ class Settings(BaseSettings):
             return self.database_url.get_secret_value()
         return (f"postgresql+psycopg://{self.postgres_user}:{self.postgres_password.get_secret_value()}"
                 f"@{self.postgres_host}:{self.postgres_port}/{db or self.postgres_db}")
+
+    @property
+    def broker_url(self) -> str:
+        pw = self.redis_password.get_secret_value()
+        return f"redis://{':' + pw + '@' if pw else ''}{self.redis_host}:{self.redis_port}/{self.broker_db}"
 
     @property
     def s3_url(self) -> str:

@@ -155,6 +155,8 @@ class Job(Base):
     stage: Mapped[str | None] = mapped_column(String(32))
     progress: Mapped[float] = mapped_column(Float, nullable=False, server_default="0")
     params: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    result: Mapped[dict | None] = mapped_column(JSONB)  # outputs: transcript key, rendered asset ids, QC
+    credits_held: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="3")
     cancel_requested: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")

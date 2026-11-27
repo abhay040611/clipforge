@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import admin, auth, google, projects
+from app.api import admin, auth, google, jobs, projects
 from app.core.config import get_settings
 from app.db import session as dbs
 
@@ -39,7 +39,7 @@ async def unhandled(request: Request, exc: Exception):  # never leak stack trace
     return JSONResponse(status_code=500, content={"detail": "Internal error."})
 
 
-for r in (auth.router, auth.me_router, google.router, projects.router, admin.router):
+for r in (auth.router, auth.me_router, google.router, projects.router, jobs.router, admin.router):
     app.include_router(r)
 
 

@@ -7,6 +7,17 @@ alembic>=1.20
 psycopg[binary]>=3.3
 pydantic>=2.14
 pydantic-settings>=2.16
+argon2-cffi>=25.1
+boto3>=1.44
+redis>=8.2
+email-validator>=2.4
+# workers (Phase 4)
+celery[redis]>=5.7
+psutil>=7.2
+faster-whisper==1.2.1
+av==15.1.0                     # faster-whisper 1.2.1 breaks on PyAV 16+ (dependency report D1)
+nvidia-cublas-cu12==12.9.2.10  # same CUDA libs as the engine's system Python (D2)
+nvidia-cudnn-cu12==9.28.1.4
 # tests
 pytest>=9
 httpx>=0.29
