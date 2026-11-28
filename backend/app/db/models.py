@@ -49,7 +49,7 @@ def fk(target: str, ondelete: str = "CASCADE", nullable: bool = False, index: bo
 ROLES = ("user", "support", "admin")
 USER_STATUS = ("active", "suspended", "deleted")
 JOB_STATUS = ("queued", "running", "succeeded", "failed", "cancelled")
-JOB_KINDS = ("ingest", "analyze", "render", "export")
+JOB_KINDS = ("ingest", "analyze", "moments", "render", "export")
 ASSET_KINDS = ("source", "proxy", "audio", "broll", "music", "logo", "render", "thumbnail", "artifact")
 LEDGER_KINDS = ("grant", "hold", "capture", "release", "refund", "admin_adjust", "expire")
 PROVIDERS = ("razorpay", "stripe")
@@ -211,6 +211,7 @@ class ClipCandidate(Base):
     total_score: Mapped[float | None] = mapped_column(Float)
     method: Mapped[str] = mapped_column(String(16), nullable=False)
     hooks: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    details: Mapped[dict | None] = mapped_column(JSONB)  # why, refinements, transcript, sentence span, rejected hooks
     rank: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = created()
     __table_args__ = (

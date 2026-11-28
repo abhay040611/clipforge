@@ -1,6 +1,6 @@
 # API Documentation
 
-_Status (Phase 4): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
+_Status (Phase 5): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
 editing, exports and billing arrive in later phases._
 
 ## Implemented HTTP routes (Phases 3–4)
@@ -32,6 +32,9 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `GET /jobs?project_id=` · `GET /jobs/{id}` | session | `Job {id, kind, status, stage, progress, attempts, credits_held, error_code, error, result}` |
 | `GET /jobs/{id}/events` | session | Server-sent events: `progress` `{stage, progress, message}` … then `end` (final Job) |
 | `POST /jobs/{id}/cancel` · `POST /jobs/{id}/retry` | session · verified | Job / `409` |
+| `POST /jobs` (moments) | verified | `{kind:"moments", asset_id, preset?, count? (1-20), use_ai? (default true)}` → `202 Job`; needs a finished analyze job first |
+| `GET /jobs/{id}/candidates` | session | ranked `[{id, rank, start, end, title, title_is_quote, category, total_score, method, score_label, scores:{10 dims: {score, rationale, evidence}}, hooks:[{style, text, is_quote, verified}], rejected_hooks, refinements, transcript, why}]` |
+| `POST /jobs` (render from candidates) | verified | `{kind:"render", asset_id, candidate_ids:[...]}` instead of `clips` |
 | `GET /jobs/{id}/outputs` | session | render outputs `[{asset_id, title, start, end, duration_s, qc_passed, qc, url, thumbnail_url}]` |
 | `GET /credits` | session | `{balance, held, available, ledger:[…]}` |
 | `POST /admin/users/{id}/credits` | admin | `{amount, note, idempotency_key}` → `{applied, balance, held, available}` |
@@ -40,7 +43,7 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `POST /admin/users/{id}/role` | admin | `{role: user, support or admin}` |
 | `GET /admin/audit?action=&limit=` | admin | audit entries |
 
-**Credits:** 1 credit per started minute of source (analyze) or of each clip (render). Held when a job is submitted, charged when it succeeds, returned if it fails or is cancelled.
+**Credits:** 1 credit per started minute of source (analyze) or of each clip (render); moments: 1 credit with the heuristic method, 1 per started 10 minutes of source when Claude is used. Presets: `podcast_viral`, `business_authority`, `educational`, `motivational`, `gaming_highlights`, `interview`, `storytelling`, `documentary`, `news_commentary`, `cinematic_reels`. Held when a job is submitted, charged when it succeeds, returned if it fails or is cancelled.
 
 **Upload flow:** `POST /uploads` → client `PUT`s the file to `url` with the given `Content-Type` → `POST /uploads/{id}/complete`.
 

@@ -1,6 +1,6 @@
 # Security
 
-_Status (Phase 4): authentication, sessions, authorization, uploads and the audit log are built and covered by
+_Status (Phase 5): authentication, sessions, authorization, uploads and the audit log are built and covered by
 automated tests (`backend/tests/`). **No independent security review or penetration test has been done, and no
 certification is claimed.**_
 
@@ -28,6 +28,7 @@ certification is claimed.**_
 | Job isolation | Jobs, outputs and transcripts owner-scoped; per-job scratch dirs (UUID) deleted after each job; storage keys under `users/<uid>/` | `test_same_file_two_users_isolated_transcripts` |
 | Credit limits can't be bypassed | Hold at submit under a row lock; DB CHECK balance ≥ held; idempotent per hold | `test_concurrent_submissions_cannot_overspend`, `test_insufficient_credits_rejected` |
 | Worker failure safety | Any crash marks the job failed and releases credits; internals hidden in production | `test_worker_crash_fails_job_and_releases_credits` |
+| AI output trust | Transcript text is untrusted input to the model; nothing the model returns is trusted: sentence ids re-checked, boundaries re-refined, every quote verified against the transcript, numbers checked | `test_llm_moments_verified_refined_and_labelled`, `test_hook_verification` |
 | Secrets | Only from environment / git-ignored `infra/.env`; commits scanned for secret values before each phase commit | manual check per commit |
 
 ## Known limitations / open items

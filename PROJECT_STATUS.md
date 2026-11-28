@@ -2,7 +2,7 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-4-jobs` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-27 · branch `saas/phase-5-moments` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -10,11 +10,19 @@ _Updated 2026-11-27 · branch `saas/phase-4-jobs` · baseline tag `baseline-pre-
 | 2. Schema + infra | **Done** | `backend/` (29/29 tests), `infra/docker-compose.yml`, migration `d69d54c2a3e3` |
 | 3. Backend + auth | **Done** | `backend/app/api/` (72/72 tests), `SECURITY.md` |
 | 4. Engine integration + jobs | **Done** | `backend/app/services/jobs.py`, `backend/app/pipeline/` (95/95 tests, 2-hour benchmark) |
-| 5–12 | Not started | see `ROADMAP.md` |
+| 5. Intelligent clip detection | **Done** (heuristic tested; Claude path built, not run) | `backend/app/intelligence/`, 118/118 tests, benchmark |
+| 6–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 5:** moment detection (`moments` job): transcript structure (sentences, thought units,
+topics), 10 presets, 10-dimension scores with rationale + evidence, boundary refinement, housekeeping removal,
+topic-diverse selection, verbatim hooks, anti-fabrication verifier, Claude adapter (official SDK, Opus 5.5,
+structured output, refusal fallback) with automatic heuristic fallback; candidates API; render from candidates.
+Limits: no speaker diarization, no audio emotion signal, no embeddings (lexical topics); the Claude path needs
+`ANTHROPIC_API_KEY` and has not been run against the real API yet.
 
 **Completed in Phase 4:** Celery workers (gpu/cpu queues) running analyze and render jobs; real progress over SSE;
 cancel (kills ffmpeg), retry, automatic retry for transient errors; credits held/captured/released with row locks;

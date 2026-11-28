@@ -1,6 +1,7 @@
 """Boundary refinement. Applied to every candidate, from the heuristic or from the LLM.
 
 Rules (in order):
+0. Cut housekeeping (greetings, plugs, breaks, outros) at either edge.
 1. Skip warm-up openers: drop leading sentences that are only filler/warm-up ("So, um.", "Okay so", "हाँ तो").
 2. Keep the setup: if the first sentence leans on the previous one (starts with "that/this/it/and/but/because",
    "वो/ये/और") inside the same thought unit, start one sentence earlier (at most 2 times).
@@ -29,6 +30,12 @@ def refine(st: Structure, span: Span, min_s: float, max_s: float) -> tuple[Span,
     S = st.sentences
     a, b = span
     notes: list[str] = []
+    while a < b and lx.is_housekeeping(S[a].text):
+        notes.append(f"cut housekeeping at the start '{S[a].text[:30]}'")
+        a += 1
+    while b > a and lx.is_housekeeping(S[b].text):
+        notes.append(f"cut housekeeping at the end '{S[b].text[:30]}'")
+        b -= 1
     while a < b and _is_warmup(S[a].text) and S[b].end - S[a + 1].start >= min_s * 0.8:
         notes.append(f"skipped warm-up '{S[a].text[:30]}'")
         a += 1
@@ -40,7 +47,8 @@ def refine(st: Structure, span: Span, min_s: float, max_s: float) -> tuple[Span,
             notes.append("included the setup sentence it depends on")
         else:
             break
-    if S[b].text.rstrip().endswith("?") and b + 1 < len(S) and S[b + 1].end - S[a].start <= max_s * 1.1:
+    answer_fits = b + 1 < len(S) and S[b + 1].end - S[a].start <= max_s * 1.1
+    if S[b].text.rstrip().endswith("?") and answer_fits and not lx.is_housekeeping(S[b + 1].text):
         b += 1
         notes.append("included the answer to the closing question")
     while b > a and S[b].end - S[a].start > max_s:

@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "note": "HELD-OUT set: written and labelled after the first heuristic run on set_v1 but BEFORE any rule changes, and never used to tune rules. Same format as set_v1 (label indices count '<pause>' entries).",
+  "videos": [
+    {
+      "id": "ho_podcast_sleep", "genre": "podcast", "language": "en", "preset": "podcast_viral",
+      "sentences": [
+        "Yo, what's going on everybody, welcome to episode two hundred.",
+        "Huge thanks to our sponsor NightOwl, go to the link in the description for a free trial.",
+        "<pause>",
+        "Alright, let's get into it.",
+        "<pause>",
+        "I used to brag about sleeping four hours a night.",
+        "I thought it made me more productive than everyone else.",
+        "Then I did a blood test, and my doctor told me my numbers looked like a sixty year old's.",
+        "I was thirty one.",
+        "That's when I realized sleep isn't lost time, it's the work.",
+        "<pause>",
+        "Can you actually catch up on sleep over the weekend?",
+        "The research says no, not really.",
+        "Two nights of long sleep don't undo five nights of short sleep.",
+        "Your reaction time stays slower for days, even when you feel fine.",
+        "<pause>",
+        "Okay, quick break, we'll be right back after this.",
+        "<pause>",
+        "And we're back.",
+        "If you want to try one thing tonight, put your phone in another room.",
+        "That single change gave me forty extra minutes of sleep a night.",
+        "<pause>",
+        "Thanks for listening, see you next week, peace."
+      ],
+      "good": [{"start": 5, "end": 9, "note": "four hours story + realization"},
+               {"start": 11, "end": 14, "note": "catch-up sleep Q&A"}],
+      "avoid": [{"start": 0, "end": 3, "note": "intro + sponsor"}, {"start": 16, "end": 18, "note": "break"},
+                {"start": 22, "end": 22, "note": "outro"}]
+    },
+    {
+      "id": "ho_hinglish_startup", "genre": "interview", "language": "hi-Latn", "preset": "interview",
+      "sentences": [
+        "Namaste doston, channel pe aapka swagat hai.",
+        "Agar aap naye ho toh subscribe kar lo aur bell icon daba do.",
+        "<pause>",
+        "Aapne pehla startup kyun band kiya?",
+        "Sach bolu toh humne product pehle banaya aur customer baad mein dhoondhe.",
+        "Chhe mahine tak humne ek bhi rupaya nahi kamaya.",
+        "Jab paisa khatam hua tab samajh aaya ki kisi ko is product ki zaroorat hi nahi thi.",
+        "Isliye ab main pehle customer se baat karta hoon, phir product banata hoon.",
+        "<pause>",
+        "Accha, ek chhota sa break lete hain, video ke sponsor ke baare mein baat karte hain.",
+        "<pause>",
+        "Log sochte hain ki funding milna hi success hai.",
+        "Lekin funding ek loan jaisi hai, aapko woh wapas karna padta hai growth se.",
+        "Humne bina funding ke do saal mein das crore ka business banaya.",
+        "Matlab yeh, pehle profit, phir funding.",
+        "<pause>",
+        "Toh doston, aaj ke liye bas itna hi, comment mein batao kaisa laga."
+      ],
+      "good": [{"start": 3, "end": 7, "note": "why the startup failed Q&A"},
+               {"start": 11, "end": 14, "note": "funding is not success opinion"}],
+      "avoid": [{"start": 0, "end": 1, "note": "intro"}, {"start": 9, "end": 9, "note": "sponsor"},
+                {"start": 16, "end": 16, "note": "outro"}]
+    },
+    {
+      "id": "ho_lecture_compound", "genre": "education", "language": "en", "preset": "educational",
+      "sentences": [
+        "Okay, let's wait a minute for people to join.",
+        "Can someone close the door please?",
+        "<pause>",
+        "Imagine you invest one thousand rupees a month starting at twenty two.",
+        "By sixty, at ten percent a year, you would have around sixty lakh rupees.",
+        "If you start at thirty two instead, you end up with about twenty two lakh.",
+        "Ten years of delay costs you almost two thirds of the money.",
+        "That's the power of compounding, time matters more than the amount.",
+        "<pause>",
+        "The homework for this week is on page forty two.",
+        "Please read chapter five before Monday.",
+        "<pause>",
+        "Why do most people never start?",
+        "Because the first few years look boring, the line is almost flat.",
+        "The real growth only shows up after fifteen or twenty years.",
+        "So the people who quit early never see the curve bend.",
+        "<pause>",
+        "Alright, that's it, I'll see you all on Monday."
+      ],
+      "good": [{"start": 3, "end": 7, "note": "compounding example with numbers"},
+               {"start": 12, "end": 15, "note": "why people never start"}],
+      "avoid": [{"start": 0, "end": 1, "note": "waiting"}, {"start": 9, "end": 10, "note": "homework admin"},
+                {"start": 17, "end": 17, "note": "outro"}]
+    },
+    {
+      "id": "ho_story_bus", "genre": "storytelling", "language": "en", "preset": "storytelling",
+      "sentences": [
+        "Hi everyone, it's been a while since my last video.",
+        "Life has been busy, but I'm back.",
+        "<pause>",
+        "Last winter I missed the last bus home by about thirty seconds.",
+        "It was midnight, it was snowing, and my phone was dead.",
+        "An old man at the bus stop saw me shivering and handed me his gloves.",
+        "He said he walked this road every night and didn't need them.",
+        "I never got his name, and I never saw him again.",
+        "<pause>",
+        "This year I started leaving a pair of gloves at that bus stop every week.",
+        "Every single time, by the next morning, they're gone.",
+        "I don't know who takes them, and I think that's the point.",
+        "<pause>",
+        "Anyway, let me know in the comments if you have a story like this."
+      ],
+      "good": [{"start": 3, "end": 7, "note": "gloves story"},
+               {"start": 9, "end": 11, "note": "paying it forward payoff"}],
+      "avoid": [{"start": 0, "end": 1, "note": "intro"}, {"start": 13, "end": 13, "note": "outro"}]
+    }
+  ]
+}

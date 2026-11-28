@@ -4,6 +4,41 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 5 — 2026-11-28 (branch `saas/phase-5-moments`)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Backend suite `cd backend; .venv\Scripts\python.exe -m pytest -q` | **PASS 118/118** |
+| | Intelligence units (`test_intelligence.py`, 23): sentence split incl. Devanagari danda; thought units; housekeeping detection; refinement (cuts intro/sponsor, pulls in a needed setup, adds the answer to a closing question); candidates never contain housekeeping; all 10 dimensions with rationale + evidence; 10 presets valid; diverse picks never overlap; short sources relax length and say so | pass |
+| | **Anti-fabrication** (7 cases): exact and shortened quotes accepted; altered "quote", invented number, ungrounded paraphrase, quote citing sentences outside the clip — all rejected; heuristic hooks are always verbatim | pass |
+| | **LLM path with a fake provider**: model picks refined (intro cut), fabricated quote rejected and listed under `rejected_hooks`, out-of-range / reversed picks dropped, invalid evidence ids removed, cost recorded; provider failure/refusal → heuristic with a warning | pass |
+| | End to end: analyze → moments job → ranked candidates (10 scores, hooks, transcript) → render from a candidate id (QC PASS); other user gets 404 on candidates and can't render them; heuristic run charged 1 credit, $0 AI cost | pass |
+| | Benchmark gates (below) as a regression test | pass |
+| 2 | Migration `673c2b1ece91` (moments job kind, candidate details) | up → down → up on the dev DB |
+| 3 | Engine regression | **PASS 16/16** |
+
+### Moment-detection benchmark (`benchmarks/eval_moments.py`, heuristic method)
+Hand-written transcripts (EN, Hinglish, Hindi) with hand-labelled "good" moments and "avoid" spans; synthetic
+speech timing; a hit = sentence-level IoU ≥ 0.5. **The same person wrote the labels and the rules**, so these numbers
+check the selection logic, not real-world quality.
+
+| Set | When labelled | recall@k | precision@k | exact boundaries | avoid violations | quotes verified |
+|---|---|---|---|---|---|---|
+| set_v1 (10 videos), first run | before any run | 0.79 | 0.79 | 0.58 | 8 | 71/71 |
+| heldout_v1 (4 videos), before rule changes | after the first run, before changes | 0.875 | 0.875 | 0.625 | 3 | 18/18 |
+| set_v1 after fixes | | **1.00** | **1.00** | 0.79 | 1 | 68/68 |
+| **heldout_v1 after fixes** (never used for tuning) | | **1.00** | **1.00** | **1.00** | **0** | 18/18 |
+
+Fixes made between the runs (general editorial rules, not per-video): housekeeping detection (greetings, sponsors,
+channel asks, breaks, admin, outros; EN/Hinglish/Hindi) cut from edges and never allowed inside a clip; a
+completeness penalty per extra thought unit. Remaining known miss: one story clip in set_v1 runs into
+"So that's the story / share it" — left as is rather than adding a rule for one video.
+
+**Not tested:** the real Claude path (no API key on this machine) — only its plumbing, with a fake provider;
+real footage with labels; speaker diarization (not built).
+
+---
+
 ## Phase 4 — 2026-11-28 (branch `saas/phase-4-jobs`)
 
 Real services (Docker), real ffmpeg, real faster-whisper on the RTX 3050 (large-v3-turbo, CUDA fp16).

@@ -352,3 +352,40 @@ def test_worker_crash_fails_job_and_releases_credits(speech_video, monkeypatch):
     j = c.get(f"/api/v1/jobs/{job['id']}").json()
     assert j["status"] == "failed" and j["error_code"] == "internal" and "boom" in j["error"]
     assert credits(c)["held"] == 0 and credits(c)["balance"] == 30
+
+
+def test_moments_candidates_then_render_from_candidates(speech_video, migrated):
+    """Phase 5 end to end: analyze -> moments (heuristic; tests never call a paid API) -> candidates -> render."""
+    c, other = user_client("moe@example.com"), user_client("zed@example.com")
+    aid = uploaded(c, speech_video)
+    assert submit(c, kind="moments", asset_id=aid).status_code == 202
+    early = c.get("/api/v1/jobs").json()[0]
+    assert run(early["id"]) == "failed" and c.get(f"/api/v1/jobs/{early['id']}").json()["error_code"] == "needs_analysis"
+    assert submit(c, kind="moments", asset_id=aid, preset="nope").status_code == 422
+
+    assert run(submit(c, kind="analyze", asset_id=aid).json()["id"]) == "succeeded"
+    before = credits(c)["balance"]
+    mj = submit(c, kind="moments", asset_id=aid, preset="educational", count=3).json()
+    assert run(mj["id"]) == "succeeded"
+    j = c.get(f"/api/v1/jobs/{mj['id']}").json()
+    assert j["result"]["method"] == "heuristic" and j["result"]["count"] >= 1 and j["result"]["ai_cost_usd"] == 0
+    assert credits(c)["balance"] == before - 1
+    cands = c.get(f"/api/v1/jobs/{mj['id']}/candidates").json()
+    assert [x["rank"] for x in cands] == list(range(1, len(cands) + 1))
+    top = cands[0]
+    assert set(top["scores"]) == set(__import__("app.intelligence.presets", fromlist=["x"]).DIMENSIONS)
+    assert top["score_label"].startswith("editorial estimate") and top["transcript"] and top["hooks"]
+    assert top["end"] > top["start"] and top["method"] == "heuristic"
+
+    # isolation: another user can't read or render these candidates
+    assert other.get(f"/api/v1/jobs/{mj['id']}/candidates").status_code == 404
+    oaid = uploaded(other, speech_video)
+    r = other.post("/api/v1/jobs", headers=csrf(other), json={"kind": "render", "asset_id": oaid,
+                                                              "candidate_ids": [top["id"]]})
+    assert r.status_code == 404
+
+    rj = c.post("/api/v1/jobs", headers=csrf(c), json={"kind": "render", "asset_id": aid,
+                                                      "candidate_ids": [top["id"]]}).json()
+    assert run(rj["id"]) == "succeeded"
+    out = c.get(f"/api/v1/jobs/{rj['id']}/outputs").json()
+    assert len(out) == 1 and out[0]["qc_passed"] and abs(out[0]["start"] - top["start"]) < 0.01

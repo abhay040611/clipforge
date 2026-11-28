@@ -45,6 +45,29 @@ TRAILING_BAD_ENDS = {"and", "but", "so", "because", "or", "the", "a", "to", "of"
                      "का", "की", "और", "लेकिन", "तो"}
 QUESTION_MARKS = ("?", "？", "क्या")
 
+# Housekeeping: things editors cut (greetings, sponsors, channel asks, breaks, admin, outros, tech checks).
+HOUSEKEEPING = ("welcome back", "welcome to", "what's up guys", "what's going on", "hey everyone", "hi everyone",
+                "hello everyone", "good morning", "good evening", "thanks for having me", "thanks for joining",
+                "brought to you by", "sponsor", "use code", "promo code", "free trial", "link in the description",
+                "link is in the description", "in the description", "link below", "is below", "subscribe",
+                "bell icon", "leave a review", "leave a comment", "let me know in the comments", "in the comments",
+                "thanks for watching", "thanks for listening", "see you next", "see you on", "see you all",
+                "that's all for", "that's it for today", "that's all the time", "be right back", "quick break",
+                "after this break", "after the break", "we're back", "and we're back", "take a break",
+                "can everyone hear", "can you hear me", "can you see this", "share my screen", "audio levels",
+                "is the music too loud", "put your phones away", "close the door", "wait a minute for people",
+                "homework", "assignment", "due friday", "due monday", "submit it", "where can people find you",
+                "we're live", "next game", "next video", "channel pe", "swagat hai", "subscribe kar",
+                "milte hain", "comment mein", "description mein", "sponsor ki baat", "sponsor kiya", "bas itna hi",
+                "kaise ho aap", "doston,", "end tak zaroor", "चैनल", "सब्सक्राइब", "ब्रेक के बाद", "मिलते हैं",
+                "नमस्कार, आप देख रहे", "बने रहिए")
+
+
+def is_housekeeping(text: str) -> bool:
+    low = text.lower()
+    return any(p in low for p in HOUSEKEEPING)
+
+
 _TOKEN = re.compile(r"[\wऀ-ॿ']+", re.UNICODE)
 
 

@@ -38,10 +38,14 @@ class ClipIn(BaseModel):
 
 
 class JobIn(BaseModel):
-    kind: Literal["analyze", "render"]
+    kind: Literal["analyze", "moments", "render"]
     asset_id: uuid.UUID
     language: str | None = Field(default=None, pattern=r"^[a-z]{2,3}$")
     clips: list[ClipIn] | None = None
+    candidate_ids: list[uuid.UUID] | None = None  # render: use AI/heuristic candidates instead of explicit times
+    preset: str = "podcast_viral"                # moments
+    count: int = Field(default=8, ge=1, le=20)   # moments
+    use_ai: bool = True                          # moments: False = heuristic only (no AI cost)
     platform: Literal["shorts", "tiktok", "instagram"] | None = None
     captions: bool = True
     idempotency_key: str | None = Field(default=None, max_length=128)
@@ -72,6 +76,21 @@ def create_job(body: JobIn, request: Request, user: User = Depends(verified_user
     if asset.kind != "source" or asset.upload_status != "validated":
         raise HTTPException(409, "This video isn't ready for processing.")
     params: dict = {"language": body.language}
+    if body.kind == "moments":
+        from app.intelligence import presets
+        if body.preset not in presets.PRESETS:
+            raise HTTPException(422, f"unknown preset; choose from {', '.join(presets.PRESETS)}")
+        params.update(preset=body.preset, count=body.count, use_ai=body.use_ai)
+    if body.kind == "render" and body.candidate_ids:
+        from app.db.models import ClipCandidate
+        cands = db.scalars(select(ClipCandidate).join(Job, Job.id == ClipCandidate.job_id)
+                           .where(ClipCandidate.id.in_(body.candidate_ids), ClipCandidate.user_id == user.id,
+                                  Job.source_asset_id == asset.id)).all()
+        if len(cands) != len(set(body.candidate_ids)):
+            raise HTTPException(404, "Candidate not found.")
+        order = {cid: i for i, cid in enumerate(body.candidate_ids)}
+        body.clips = [ClipIn(start=c.start_s, end=c.end_s, title=(c.title or None) and c.title[:80])
+                      for c in sorted(cands, key=lambda c: order[c.id])]
     if body.kind == "render":
         if not body.clips:
             raise HTTPException(422, "clips are required for a render job")
@@ -180,3 +199,15 @@ def get_credits(user: User = Depends(current_user), db: DB = Depends(get_db)):
             "ledger": [{"kind": r.kind, "delta": r.delta, "balance_after": r.balance_after, "held_after": r.held_after,
                         "job_id": str(r.job_id) if r.job_id else None, "note": r.note, "at": r.created_at.isoformat()}
                        for r in rows]}
+
+
+@router.get("/jobs/{job_id}/candidates")
+def job_candidates(job_id: uuid.UUID, user: User = Depends(current_user), db: DB = Depends(get_db)):
+    """Ranked clip candidates from a moments job, with the 10-dimension score breakdown and verified hooks."""
+    from app.db.models import ClipCandidate
+    job = own_job(db, user, job_id)
+    rows = db.scalars(select(ClipCandidate).where(ClipCandidate.job_id == job.id, ClipCandidate.user_id == user.id)
+                      .order_by(ClipCandidate.rank))
+    return [{"id": str(c.id), "rank": c.rank, "start": c.start_s, "end": c.end_s, "category": c.category,
+             "title": c.title, "total_score": c.total_score, "method": c.method, "scores": c.scores,
+             "hooks": c.hooks, **(c.details or {})} for c in rows]

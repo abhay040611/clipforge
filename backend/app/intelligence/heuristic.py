@@ -27,7 +27,8 @@ def candidate_spans(st: Structure, min_s: float, max_s: float, ends_need_pause: 
     Starts are restricted to thought-unit starts or sentences that open strongly (question, contrast, claim),
     ends to sentences followed by a pause or a unit end - so no candidate begins or ends mid-thought."""
     S = st.sentences
-    good_start = [s.idx in st.unit_starts or _opens_strong(s) for s in S]
+    house = [lx.is_housekeeping(s.text) for s in S]
+    good_start = [(s.idx in st.unit_starts or _opens_strong(s)) and not house[s.idx] for s in S]
     good_end = [s.pause_after >= ends_need_pause or (s.idx + 1) in st.unit_starts or s.idx == len(S) - 1
                 for s in S]
     spans = []
@@ -36,7 +37,7 @@ def candidate_spans(st: Structure, min_s: float, max_s: float, ends_need_pause: 
             continue
         for b in range(a, len(S)):
             dur = S[b].end - s.start
-            if dur > max_s:
+            if dur > max_s or house[b]:  # never run into housekeeping (breaks, plugs, outros)
                 break
             if dur >= min_s and good_end[b] and not _bad_end(S[b]):
                 spans.append((a, b))
@@ -159,6 +160,11 @@ def score_span(st: Structure, span: Span) -> dict:
         sc -= 2.0; r.append("ends on an unanswered question")
     if len({s.topic for s in S}) > 1:
         sc -= 1.0; r.append("crosses a topic change")
+    extra_units = len({s.unit for s in S}) - 1
+    if extra_units > 0:
+        sc -= 1.2 * extra_units; r.append(f"spans {extra_units + 1} separate thoughts")
+    if any(lx.is_housekeeping(s.text) for s in S):
+        sc -= 4.0; r.append("contains housekeeping (intro/plug/break/outro)")
     out["context_completeness"] = _dim(sc, r, ev)
 
     # retention: pacing and dead air

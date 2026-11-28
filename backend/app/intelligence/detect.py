@@ -24,18 +24,25 @@ def _finish(st: Structure, c: dict, preset: dict) -> dict:
 
 
 def _heuristic(st: Structure, preset: dict) -> list[dict]:
-    spans = heuristic.candidate_spans(st, preset["min_s"], preset["max_s"])
+    min_s, relaxed = preset["min_s"], None
+    spans = heuristic.candidate_spans(st, min_s, preset["max_s"])
+    if not spans:  # short or choppy source: nothing fits the preset - relax the minimum length, say so
+        min_s = min(10.0, preset["min_s"])
+        spans = heuristic.candidate_spans(st, min_s, preset["max_s"])
+        relaxed = f"shorter than the preset's {preset['min_s']} s minimum: no complete moment that long exists"
     if len(spans) > MAX_SPANS:  # very long sources: keep an even spread
         step = len(spans) / MAX_SPANS
         spans = [spans[int(i * step)] for i in range(MAX_SPANS)]
     out, seen = [], set()
     for sp in spans:
-        sp2, notes = refine.refine(st, sp, preset["min_s"], preset["max_s"])
+        sp2, notes = refine.refine(st, sp, min_s, preset["max_s"])
+        if relaxed:
+            notes = [relaxed, *notes]
         if sp2 in seen:
             continue
         seen.add(sp2)
         dur = st.sentences[sp2[1]].end - st.sentences[sp2[0]].start
-        if dur < preset["min_s"] * 0.75:
+        if dur < min_s * 0.75:
             continue
         scores = heuristic.score_span(st, sp2)
         total = presets.total(scores, preset)

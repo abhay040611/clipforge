@@ -1,11 +1,11 @@
 {
   "summary": {
     "videos": 10,
-    "recall@k": 0.792,
-    "precision@k": 0.792,
-    "boundary_exact_of_labels": 0.583,
-    "avoid_violations": 8,
-    "quotes_verified": "71/71"
+    "recall@k": 1.0,
+    "precision@k": 1.0,
+    "boundary_exact_of_labels": 0.792,
+    "avoid_violations": 1,
+    "quotes_verified": "68/68"
   },
   "videos": [
     {
@@ -135,19 +135,14 @@
           9
         ],
         [
-          17,
+          21,
           24
         ]
       ],
       "recall": 1.0,
       "precision": 1.0,
-      "boundary_exact": 2,
-      "avoid_violations": [
-        [
-          17,
-          24
-        ]
-      ],
+      "boundary_exact": 3,
+      "avoid_violations": [],
       "top_titles": [
         "So how do you actually use this?",
         "Why do we forget things we studied the night before?",
@@ -156,7 +151,7 @@
       "scores": [
         7.3,
         7.0,
-        6.3
+        6.1
       ],
       "warning": null
     },
@@ -177,12 +172,12 @@
       ],
       "picks": [
         [
-          8,
-          14
-        ],
-        [
           3,
           7
+        ],
+        [
+          8,
+          14
         ]
       ],
       "recall": 1.0,
@@ -190,12 +185,12 @@
       "boundary_exact": 0,
       "avoid_violations": [],
       "top_titles": [
-        "And that's the only secret, there is no other secret.",
-        "One day my daughter asked me why I never played football with her."
+        "One day my daughter asked me why I never played football with her.",
+        "And that's the only secret, there is no other secret."
       ],
       "scores": [
-        6.0,
-        5.9
+        5.9,
+        5.8
       ],
       "warning": null
     },
@@ -224,7 +219,7 @@
           7
         ],
         [
-          15,
+          19,
           22
         ],
         [
@@ -234,21 +229,16 @@
       ],
       "recall": 1.0,
       "precision": 1.0,
-      "boundary_exact": 2,
-      "avoid_violations": [
-        [
-          15,
-          22
-        ]
-      ],
+      "boundary_exact": 3,
+      "avoid_violations": [],
       "top_titles": [
         "The biggest mistake I made in my first five years was charging by the ",
-        "Can you see this?",
+        "That's why raising prices was the best marketing we ever did.",
         "I never discount, but I always offer to reduce the scope."
       ],
       "scores": [
         6.9,
-        6.5,
+        6.2,
         6.0
       ],
       "warning": null
@@ -274,26 +264,21 @@
           12
         ],
         [
-          12,
-          19
+          19,
+          21
         ]
       ],
-      "recall": 0.5,
-      "precision": 0.5,
+      "recall": 1.0,
+      "precision": 1.0,
       "boundary_exact": 1,
-      "avoid_violations": [
-        [
-          12,
-          19
-        ]
-      ],
+      "avoid_violations": [],
       "top_titles": [
         "Oh my god, that's two, that's two!",
         "Most people play way too fast, and that's why they miss."
       ],
       "scores": [
-        5.9,
-        5.2
+        5.8,
+        4.6
       ],
       "warning": null
     },
@@ -337,7 +322,7 @@
       ],
       "scores": [
         5.6,
-        5.0
+        4.8
       ],
       "warning": null
     },
@@ -362,26 +347,21 @@
           16
         ],
         [
-          6,
-          11
+          3,
+          8
         ]
       ],
-      "recall": 0.5,
-      "precision": 0.5,
-      "boundary_exact": 1,
-      "avoid_violations": [
-        [
-          6,
-          11
-        ]
-      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "boundary_exact": 2,
+      "avoid_violations": [],
       "top_titles": [
         "Why does this matter for the average family?",
         "The subsidy only applies to scooters made with local batteries."
       ],
       "scores": [
         6.0,
-        5.7
+        5.8
       ],
       "warning": null
     },
@@ -402,34 +382,25 @@
       ],
       "picks": [
         [
-          0,
-          5
+          13,
+          17
         ],
         [
-          6,
-          14
+          3,
+          8
         ]
       ],
-      "recall": 0.0,
-      "precision": 0.0,
-      "boundary_exact": 0,
-      "avoid_violations": [
-        [
-          0,
-          5
-        ],
-        [
-          6,
-          14
-        ]
-      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "boundary_exact": 2,
+      "avoid_violations": [],
       "top_titles": [
-        "Sabse badi galti jo main college mein kar raha tha, woh thi marks ke p",
-        "Unhone poocha, tumne khud se kya banaya hai?"
+        "Log kehte hain ki salary sabse important hai.",
+        "Sabse badi galti jo main college mein kar raha tha, woh thi marks ke p"
       ],
       "scores": [
-        6.2,
-        5.9
+        5.8,
+        5.4
       ],
       "warning": null
     },
@@ -450,30 +421,25 @@
       ],
       "picks": [
         [
-          0,
-          6
-        ],
-        [
           11,
           14
-        ]
-      ],
-      "recall": 0.5,
-      "precision": 0.5,
-      "boundary_exact": 1,
-      "avoid_violations": [
+        ],
         [
-          0,
+          3,
           6
         ]
       ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "boundary_exact": 1,
+      "avoid_violations": [],
       "top_titles": [
-        "लेकिन एक किसान, रामलाल जी, ने कुछ अलग किया।",
-        "इसलिए सबसे बड़ी समस्या पैसा नहीं, जानकारी है।"
+        "इसलिए सबसे बड़ी समस्या पैसा नहीं, जानकारी है।",
+        "लेकिन एक किसान, रामलाल जी, ने कुछ अलग किया।"
       ],
       "scores": [
-        5.4,
-        5.3
+        5.3,
+        5.2
       ],
       "warning": null
     }

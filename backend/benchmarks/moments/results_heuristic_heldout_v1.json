@@ -1,0 +1,168 @@
+{
+  "summary": {
+    "videos": 4,
+    "recall@k": 1.0,
+    "precision@k": 1.0,
+    "boundary_exact_of_labels": 1.0,
+    "avoid_violations": 0,
+    "quotes_verified": "18/18"
+  },
+  "videos": [
+    {
+      "id": "ho_podcast_sleep",
+      "language": "en",
+      "preset": "podcast_viral",
+      "method": "heuristic",
+      "labels": [
+        [
+          5,
+          9
+        ],
+        [
+          11,
+          14
+        ]
+      ],
+      "picks": [
+        [
+          11,
+          14
+        ],
+        [
+          5,
+          9
+        ]
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "boundary_exact": 2,
+      "avoid_violations": [],
+      "top_titles": [
+        "Can you actually catch up on sleep over the weekend?",
+        "I thought it made me more productive than everyone else."
+      ],
+      "scores": [
+        5.9,
+        5.3
+      ],
+      "warning": null
+    },
+    {
+      "id": "ho_hinglish_startup",
+      "language": "hi-Latn",
+      "preset": "interview",
+      "method": "heuristic",
+      "labels": [
+        [
+          3,
+          7
+        ],
+        [
+          11,
+          14
+        ]
+      ],
+      "picks": [
+        [
+          3,
+          7
+        ],
+        [
+          11,
+          14
+        ]
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "boundary_exact": 2,
+      "avoid_violations": [],
+      "top_titles": [
+        "Aapne pehla startup kyun band kiya?",
+        "Lekin funding ek loan jaisi hai, aapko woh wapas karna padta hai growt"
+      ],
+      "scores": [
+        7.1,
+        5.1
+      ],
+      "warning": null
+    },
+    {
+      "id": "ho_lecture_compound",
+      "language": "en",
+      "preset": "educational",
+      "method": "heuristic",
+      "labels": [
+        [
+          3,
+          7
+        ],
+        [
+          12,
+          15
+        ]
+      ],
+      "picks": [
+        [
+          12,
+          15
+        ],
+        [
+          3,
+          7
+        ]
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "boundary_exact": 2,
+      "avoid_violations": [],
+      "top_titles": [
+        "Why do most people never start?",
+        "By sixty, at ten percent a year, you would have around sixty lakh rupe"
+      ],
+      "scores": [
+        7.2,
+        6.8
+      ],
+      "warning": null
+    },
+    {
+      "id": "ho_story_bus",
+      "language": "en",
+      "preset": "storytelling",
+      "method": "heuristic",
+      "labels": [
+        [
+          3,
+          7
+        ],
+        [
+          9,
+          11
+        ]
+      ],
+      "picks": [
+        [
+          3,
+          7
+        ],
+        [
+          9,
+          11
+        ]
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "boundary_exact": 2,
+      "avoid_violations": [],
+      "top_titles": [
+        "He said he walked this road every night and didn't need them.",
+        "This year I started leaving a pair of gloves at that bus stop every we"
+      ],
+      "scores": [
+        5.4,
+        4.6
+      ],
+      "warning": null
+    }
+  ]
+}

@@ -11,7 +11,7 @@ RUN = secrets.token_hex(4)
 import tempfile  # noqa: E402
 
 os.environ.update({"ENV": "test", "MAIL_BACKEND": "memory", "RATE_LIMIT_PREFIX": f"cf:test:{RUN}:",
-                   "QUEUE_MODE": "manual", "BROKER_DB": "3",
+                   "QUEUE_MODE": "manual", "BROKER_DB": "3", "LLM_PROVIDER": "none",
                    "WORKER_SCRATCH": os.path.join(tempfile.gettempdir(), f"clipforge-test-{RUN}"),
                    "S3_BUCKET": f"clipforge-test-{RUN}", "GOOGLE_CLIENT_ID": "test-client.apps.googleusercontent.com",
                    "GOOGLE_CLIENT_SECRET": "test-secret"})

@@ -1,7 +1,9 @@
 # ClipForge AI — Architecture
 
 _Status: Phase 2 built the schema (`backend/app/db/models.py`, migration `d69d54c2a3e3`), the EDL schema
-(`backend/app/schemas/edl.py`) and local infra; the rest is still **proposed**. Nothing below the "Current system" section is built yet. Phase 2 turns this into a
+(`backend/app/schemas/edl.py`) and local infra; Phase 4 the jobs/workers and engine adapter; Phase 5 the intelligence layer
+(`backend/app/intelligence/`). Differences from the plan below: topics use lexical cohesion (no embedding model yet),
+no speaker diarization or audio-emotion signal yet. Editing (stage 12) is still **proposed**. Nothing below the "Current system" section is built yet. Phase 2 turns this into a
 reviewed schema and service contracts; each later phase updates this file with what actually exists._
 
 ---

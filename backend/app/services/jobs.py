@@ -6,6 +6,7 @@ cancel and a worker pick-up can't both win. Credits: held at submit, captured on
 from __future__ import annotations
 
 import json
+import math
 import logging
 import shutil
 import time
@@ -48,6 +49,8 @@ def estimate_cost(kind: str, asset: MediaAsset, params: dict) -> int:
         return credits.cost_for_seconds(asset.duration_s or 0)
     if kind == "render":
         return sum(credits.cost_for_seconds(c["end"] - c["start"]) for c in params["clips"])
+    if kind == "moments":  # held for the AI path; the heuristic path is charged 1
+        return max(1, math.ceil((asset.duration_s or 0) / 600))
     raise JobError("bad_kind", f"unknown job kind {kind}")
 
 
@@ -244,6 +247,8 @@ def run_job(job_id: str) -> str:
             result, charge = _analyze(job, asset, scratch)
         elif job.kind == "render":
             result, charge = _render(job, asset, scratch)
+        elif job.kind == "moments":
+            result, charge = _moments(job, asset)
         else:
             raise JobError("bad_kind", f"unknown job kind {job.kind}")
         status = "succeeded"
@@ -374,3 +379,37 @@ def _render(job: Job, asset: MediaAsset, scratch: Path) -> tuple[dict, int]:
                             "qc": [c for c in report["checks"] if not c["ok"]]})
         charge += credits.cost_for_seconds(clip["end"] - clip["start"])
     return {"clips": outputs}, charge
+
+
+def _moments(job: Job, asset: MediaAsset) -> tuple[dict, int]:
+    """Find, score and rank clip candidates from the latest analysis (Phase 5 intelligence)."""
+    from app.db.models import AIProviderCall, ClipCandidate
+    from app.intelligence.detect import detect
+    from app.intelligence.llm import default_provider
+    ctx = Context(job.id, [("load", 0.1), ("detect", 0.9)])
+    ctx.begin("load")
+    analysis = _latest_analysis(asset)
+    ctx.check()
+    ctx.begin("detect")
+    provider = default_provider() if job.params.get("use_ai", True) else None
+    res = detect(analysis["transcript"], job.params.get("preset") or "podcast_viral",
+                 int(job.params.get("count") or 8), provider)
+    ctx.check()
+    with dbs._factory() as db:
+        for u in res["usages"]:
+            db.add(AIProviderCall(job_id=job.id, user_id=job.user_id, provider=u["provider"], model=u["model"],
+                                  purpose="moments", tokens_in=u["tokens_in"], tokens_out=u["tokens_out"],
+                                  cost_usd=u["cost_usd"], latency_ms=u["latency_ms"], status=u["status"]))
+        for rank, m in enumerate(res["moments"], 1):
+            db.add(ClipCandidate(job_id=job.id, user_id=job.user_id, start_s=m["start"], end_s=m["end"],
+                                 category=m["category"], title=m["title"][:200], scores=m["scores"],
+                                 total_score=m["total_score"], method=m["method"], hooks=m["hooks"], rank=rank,
+                                 details={k: m[k] for k in ("why", "refinements", "transcript", "start_sentence",
+                                                            "end_sentence", "duration_s", "title_is_quote",
+                                                            "rejected_hooks", "topic", "score_label")}))
+        db.commit()
+    ai_cost = round(sum(u["cost_usd"] for u in res["usages"]), 6)
+    charge = job.credits_held if res["method"] == "llm" else 1
+    return ({"method": res["method"], "preset": res["preset"], "count": len(res["moments"]),
+             "sentences": res["sentences"], "topics": res["topics"], "warning": res["warning"],
+             "ai_cost_usd": ai_cost}, charge)

@@ -40,6 +40,8 @@ quit it, run `wsl --unregister docker-desktop`, and start it again (it rebuilds 
 | `MAIL_BACKEND` | console (prints emails to the log) | `smtp` + `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | unset (Google sign-in off) | from Google Cloud console; redirect URI `API_BASE_URL/api/v1/auth/google/callback` |
 | `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION` | local SeaweedFS | your S3 provider |
+| `LLM_PROVIDER` / `LLM_MODEL` / `LLM_EFFORT` | anthropic / claude-opus-5-5 / high | `none` = heuristic only (no AI cost) |
+| `ANTHROPIC_API_KEY` | unset → heuristic method | put it in `backend/.env` (git-ignored) or the secret store; transcripts are sent to Anthropic |
 | `DATABASE_URL` or `POSTGRES_*`, `REDIS_*` | compose values | managed services |
 
 Behind a reverse proxy run `uvicorn app.main:app --proxy-headers --forwarded-allow-ips=<proxy ip>` so rate limits
