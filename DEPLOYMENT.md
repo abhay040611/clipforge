@@ -69,6 +69,18 @@ npx playwright test    # browser end-to-end test on an isolated stack (uses inst
 `API_URL` points the `/api` rewrite at the backend. The browser uploads directly to object storage, so the bucket's
 CORS rules (set by `ensure_bucket()` from `CORS_ORIGINS`) must list the web app's origin.
 
+## Payments (Phase 9)
+1. Create plans/prices in the Razorpay and Stripe dashboards (test mode first) matching `backend/app/billing/catalog.py`
+   (set your real prices there first).
+2. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
+   and one id per price: `RAZORPAY_PLAN_<PLAN>_<MONTH|YEAR>`, `STRIPE_PRICE_<PLAN>_<MONTH|YEAR>`; `INVOICE_SELLER`
+   (JSON: name, address, tax id).
+3. `cd backend; .venv\Scripts\python.exe -m app.billing.seed`
+4. Webhook URLs: `https://<api>/api/v1/webhooks/razorpay` (events: subscription.*, payment.failed, refund.processed)
+   and `https://<api>/api/v1/webhooks/stripe` (checkout.session.completed, invoice.paid, invoice.payment_failed,
+   customer.subscription.updated/deleted, charge.refunded).
+5. Run one test-mode purchase, renewal, cancellation and refund end to end before going live (not yet done).
+
 ## Editing assets
 The face detector model ships in the repo: `backend/models/face_detection_yunet_2023mar.onnx` (OpenCV Zoo, MIT,
 SHA-256 `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`). Caption fonts: Windows uses Arial /

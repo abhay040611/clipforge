@@ -82,6 +82,15 @@ def create_job(body: JobIn, request: Request, user: User = Depends(verified_user
     asset = own_asset(db, user, body.asset_id)
     if asset.kind != "source" or asset.upload_status != "validated":
         raise HTTPException(409, "This video isn't ready for processing.")
+    from app.billing import service as billing
+    lim = billing.limits(db, user.id)
+    if body.kind == "analyze" and (asset.duration_s or 0) > lim["max_source_minutes"] * 60:
+        raise HTTPException(403, f"This video is longer than your plan allows ({lim['max_source_minutes']} min). "
+                                 f"Upgrade your plan or upload a shorter part.")
+    if body.kind == "moments" and body.count > lim["max_clips_per_job"]:
+        body.count = lim["max_clips_per_job"]  # capped to the plan, not refused (the default is 8)
+    if body.kind == "analyze" and body.auto_moments and body.auto_moments.count > lim["max_clips_per_job"]:
+        body.auto_moments.count = lim["max_clips_per_job"]
     params: dict = {"language": body.language}
     if body.kind == "analyze" and body.auto_moments:
         from app.intelligence import presets

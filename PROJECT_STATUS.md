@@ -2,7 +2,7 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-8-editor` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-27 · branch `saas/phase-9-billing` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -14,11 +14,21 @@ _Updated 2026-11-27 · branch `saas/phase-8-editor` · baseline tag `baseline-pr
 | 6. Automatic editing | **Done** | `backend/app/editing/`, 149/149 tests, caption sync 27 ms, framing 100% on test clip |
 | 7. Web frontend | **Done** | `web/` (Next.js 16), browser e2e 2/2, backend tests pass |
 | 8. Video editor | **Done** | `web/src/app/(app)/clips/[id]/edit`, `web/src/lib/edl.ts`; browser 4/4, unit 9/9 |
-| 9–12 | Not started | see `ROADMAP.md` |
+| 9. Subscriptions & payments | **Done** (provider calls untested without keys) | `backend/app/billing/`, `web/src/app/(app)/billing`, 12/12 billing tests |
+| 10–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 9:** plans (Free/Starter/Pro/Business, monthly + yearly, INR via Razorpay and USD via Stripe —
+**placeholder prices in `backend/app/billing/catalog.py`**), checkout on the provider's page, webhooks with signature
+verification + per-event idempotency in one transaction, Razorpay payments re-fetched and amount-checked, credits per
+paid invoice (yearly = 12 months up front), invoices with sequential numbers + printable page, failed payments (past
+due), cancellation at period end, upgrades (prorated, now) / downgrades (at renewal), refunds with unused-credit
+clawback, plan limits on jobs, admin billing summary + payments + refunds, Billing and Admin billing pages.
+Open decisions: real prices/credits/limits, GST/tax handling on invoices, invoice seller details, free-plan monthly
+top-up (needs a scheduler). Not tested against real provider accounts.
 
 **Completed in Phase 8:** browser editor for any clip version: live preview through the cut list (framing crop,
 punch-ins, caption cards, titles), timeline with drag-to-trim, split, delete, numeric trims; captions (style, size,

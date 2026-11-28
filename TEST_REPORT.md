@@ -4,6 +4,34 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 9 — 2026-11-28 (branch `saas/phase-9-billing`)
+
+Webhooks are replayed exactly as the providers send them, signed with test secrets using each provider's real
+algorithm (Razorpay HMAC-SHA256 of the raw body; Stripe timestamped v1 signature via the official library). Outbound
+provider API calls are replaced by a recording fake: **no real Razorpay/Stripe account or test keys were used.**
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Billing (`test_billing.py`, 12) | **PASS 12/12** |
+| | **Frontend success without webhook grants nothing**: after checkout, the handler payload is refused unsigned; no confirm/success endpoint exists; plan stays Free, credits unchanged | pass |
+| | **Duplicate events credit once**: exact replay → "duplicate"; same payment under a new event id → no second grant, one invoice; **6 simultaneous deliveries → 1 processed + 5 duplicates** | pass |
+| | **Forged signatures rejected**: wrong secret, signature of a different body, forged Stripe signature, Stripe event 1 h old (replay window) → 400, nothing stored, 4 audit entries | pass |
+| | Amount mismatch (Razorpay payment re-fetched from the API) never grants; the failed attempt rolls back so the provider's retry processes cleanly | pass |
+| | Lifecycle: failed renewal → past due (still Pro) → retry succeeds → active, +600; cancel at period end → provider confirms → Free, paid credits kept; existing subscriber can't start a second checkout | pass |
+| | Upgrade applies now (prorated), downgrade at renewal; plan switch applied when the provider confirms | pass |
+| | Refund: admin-only; credits removed only when the provider confirms; only unused credits removed (130 of 600, 470 already used); no double refund | pass |
+| | Stripe: checkout → session linked → invoice.paid (yearly = 12 months of credits) → replay duplicate → payment failed → past due → deleted → Free; wrong amount never grants | pass |
+| | Plan limits (video length, clips per run); provider without keys → 503 and "not available"; admin billing RBAC; invoice page owner-only, escaped, strict CSP | pass |
+| 2 | Backend suite `cd backend; .venv\Scripts\python.exe -m pytest -q` | **PASS 171/171** |
+| 3 | Browser suite `cd web; npx playwright test` | **PASS 5/5** — new: billing page lists the 4 plans, shows "payments aren't set up", buttons disabled; forged webhook 400; checkout 503; credits unchanged |
+| 4 | Migration `bcc50cdbe770` (payment credits, Stripe customer id, invoice number sequence); seed command idempotent | up/down/up; seed run twice: 16 created, then 4 updated |
+
+**Not tested (needs the owner's provider accounts):** real Razorpay/Stripe test-mode checkout in a browser, real
+webhook deliveries from the providers' dashboards, real refunds. The adapters use the official SDKs
+(`razorpay` 2.0.1, `stripe` 17.1.0) but have not called the real APIs.
+
+---
+
 ## Phase 8 — 2026-11-28 (branch `saas/phase-8-editor`)
 
 | # | Test | Result |

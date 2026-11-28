@@ -71,6 +71,14 @@ class Settings(BaseSettings):
     llm_effort: str = "high"
     anthropic_api_key: SecretStr = SecretStr("")  # read from ANTHROPIC_API_KEY / backend/.env, never logged
 
+    # --- billing (all secrets from the environment; a provider without keys is simply "not configured")
+    razorpay_key_id: str | None = None
+    razorpay_key_secret: SecretStr = SecretStr("")
+    razorpay_webhook_secret: SecretStr = SecretStr("")
+    stripe_secret_key: SecretStr = SecretStr("")
+    stripe_webhook_secret: SecretStr = SecretStr("")
+    invoice_seller: dict = {"name": "ClipForge AI", "address": "", "tax_id": ""}  # set your legal details
+
     # --- email: "console" (dev: logs the email), "memory" (tests) or "smtp"
     mail_backend: str = "console"
     mail_from: str = "ClipForge AI <no-reply@clipforge.local>"

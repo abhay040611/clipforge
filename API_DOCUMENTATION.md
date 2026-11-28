@@ -1,6 +1,6 @@
 # API Documentation
 
-_Status (Phase 8): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
+_Status (Phase 9): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
 editing, exports and billing arrive in later phases._
 
 ## Implemented HTTP routes (Phases 3–4)
@@ -56,6 +56,14 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `GET /brand-kit` · `PUT /brand-kit` | session | `{preset, aspect, caption_template, language_mode, captions}` defaults for new clips |
 | `PATCH /me` | session | `{display_name}` |
 | `GET /auth/providers` | — | `{password: true, google: bool}` |
+| `GET /billing/plans` | — | plans with limits and prices (`available` only when the provider is configured) |
+| `GET /billing/subscription` | session | `{plan, subscription:{provider, status, cancel_at_period_end, current_period_end}, pending_checkout, credits}` |
+| `POST /billing/checkout` | verified | `{plan, interval: month or year, provider: razorpay or stripe}` → Razorpay: `{key_id, subscription_id, ...}` for Checkout.js; Stripe: `{url}`. **Grants nothing**: credits arrive with the verified webhook |
+| `POST /billing/cancel` · `POST /billing/change-plan` | verified | cancel at period end · `{plan, interval}` (upgrade now, downgrade at renewal) |
+| `GET /billing/invoices` · `GET /billing/invoices/{id}` | session | list · printable HTML invoice |
+| `POST /webhooks/razorpay` · `POST /webhooks/stripe` | provider signature | `400` bad signature, `200 {status: duplicate}` for replays, `500` = processing failed (provider retries) |
+| `GET /admin/billing/summary` · `GET /admin/payments` | admin, support | revenue, subscriptions, failures · payment list |
+| `POST /admin/payments/{id}/refund` | admin | `{amount_minor?, reason}` → provider refund; credits removed on the provider's confirmation |
 | `GET /admin/users?q=&limit=&offset=` | admin, support | `{total, items}` |
 | `POST /admin/users/{id}/status` | admin | `{status: active or suspended}` |
 | `POST /admin/users/{id}/role` | admin | `{role: user, support or admin}` |
@@ -97,5 +105,4 @@ Exit codes: 0 = QC PASS, 2 = QC FAIL, 1/other = error. `clips.json` = `[{"start"
 |---|---|
 | Clips | `GET /projects/{id}/clips`, `GET /clips/{id}`, `PUT /clips/{id}/edl` (new version), `GET /clips/{id}/versions` |
 | Exports | `POST /clips/{id}/exports`, `GET /exports/{id}` (presigned download) |
-| Billing | `GET /plans`, `POST /billing/checkout`, `POST /billing/cancel`, `GET /billing/invoices`, `POST /webhooks/razorpay`, `POST /webhooks/stripe` |
 | Admin | `/admin/users`, `/admin/jobs`, `/admin/payments`, `/admin/credits`, `/admin/providers`, `/admin/health`, `/admin/flags` |

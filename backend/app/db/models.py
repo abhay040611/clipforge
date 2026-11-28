@@ -312,6 +312,7 @@ class Subscription(Base):
     price_id: Mapped[uuid.UUID | None] = fk("prices.id", ondelete="RESTRICT", nullable=True)
     provider: Mapped[str] = mapped_column(String(16), nullable=False)
     provider_subscription_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    provider_customer_id: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     current_period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     current_period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -340,6 +341,7 @@ class Payment(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # set only after server-side verification
+    credits_granted: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")  # for refund clawback
     created_at: Mapped[datetime] = created()
     __table_args__ = (
         CheckConstraint(_in("provider", PROVIDERS), name="provider"),

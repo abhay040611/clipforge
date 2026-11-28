@@ -20,6 +20,8 @@ nvidia-cublas-cu12==12.9.2.10  # same CUDA libs as the engine's system Python (D
 nvidia-cudnn-cu12==9.28.1.4
 anthropic>=2.14              # Phase 5: Claude moment detection (optional at runtime)
 opencv-python-headless>=5.1   # Phase 6: face detection (YuNet model in backend/models/)
+razorpay>=2.0               # Phase 9: payments (India)
+stripe>=17.1                 # Phase 9: payments (international)
 # tests
 pytest>=9
 httpx>=0.29

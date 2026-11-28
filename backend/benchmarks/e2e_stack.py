@@ -37,6 +37,7 @@ def main() -> None:
         c.execute(text('CREATE DATABASE "clipforge_e2e"'))
     admin.dispose()
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True)
+    subprocess.run([sys.executable, "-m", "app.billing.seed"], cwd=BACKEND, check=True)  # plans (no provider keys)
 
     from app.services import storage
     storage.ensure_bucket()
