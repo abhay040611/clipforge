@@ -4,6 +4,32 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 10 — 2026-11-28 (branch `saas/phase-10-security`)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Automated security review of the whole branch (`/security-review`) | 1 High finding: Google sign-in linked to an existing **unverified** account kept a password someone else could have set (account pre-hijacking). **Fixed**, 2 regression tests |
+| 2 | Dependency audit: `pip-audit -r backend/requirements.lock.txt`, `npm audit` (web) | **No known vulnerabilities** in either |
+| 3 | Security suite (`test_security.py`, 12) | **PASS 12/12** |
+| | Every `/api/v1` route (anonymous, sweep from the app's own route table) → 401 except the public allow-list; allow-list kept in sync | pass (60+ routes) |
+| | Every `/api/v1/admin/*` route as a normal user → 403; `support` reads but can't write | pass |
+| | 6 MB body → 413, with Content-Length and streamed/chunked without one; normal request still works | pass (a first version answered 400 for the chunked case; middleware reworked) |
+| | EDL limits: 2,000 segments / 50 titles accepted, 2,001 / 51 refused | pass |
+| | Devices: list shows 2 sessions, other user's session id → 404, revoking signs that device out, revoking the current one signs me out; audited | pass |
+| | Account deletion with storage down: account still deleted, cleanup failure audited | pass |
+| | Flags: sign-ups off → 403, uploads off → 503, back on → works; unknown flag 404; 4 audit entries | pass |
+| | Reaper: a job queued 2 h and a job running 2 h with no progress → failed `stuck`, credits returned (held 3 → 1, balance unchanged); fresh job untouched; second run reaps nothing | pass |
+| | Admin health / analytics / errors / jobs / usage shapes; download names stripped of `"`, `/`, CR/LF; Devanagari kept | pass |
+| 4 | Backend suite | **PASS 185/185**. The PC restarted mid-run: 112 tests passed before the restart, and the remaining 73 files' tests passed on a rerun |
+| 5 | Browser suite `cd web; npx playwright test` | **PASS 8/8**. New: CSP/framing headers on pages; usage page; second device signed out from Account → devices (its API calls then 401); admin overview health/switches/"Stop stuck jobs", user search, jobs page; normal user sees "Admins only" and gets 403 |
+| 6 | Web `npm run build`, `tsc --noEmit`, `eslint`; EDL unit tests | clean; **9/9** |
+| 7 | Engine tests `python -m unittest discover -s tests` | **16/16** |
+
+**Not tested:** an external penetration test; MFA (not built); CSP without `'unsafe-inline'`; Google sign-in and payment
+providers against real accounts; the celery beat schedule running for days (the task itself is tested).
+
+---
+
 ## Phase 9 — 2026-11-28 (branch `saas/phase-9-billing`)
 
 Webhooks are replayed exactly as the providers send them, signed with test secrets using each provider's real

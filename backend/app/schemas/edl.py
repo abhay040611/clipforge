@@ -57,7 +57,7 @@ class Captions(Strict):
     position: Position = Position()
     language_mode: Literal["source", "english", "hindi_devanagari", "hinglish_latin"] = "source"
     words_per_card: Annotated[int, Field(ge=1, le=12)] = 3
-    words: list[Word] = []
+    words: list[Word] = Field(default_factory=list, max_length=20000)
 
 
 class Box(Strict):
@@ -118,13 +118,13 @@ class EDL(Strict):
     aspect: Literal["9:16", "1:1", "16:9", "4:5"]
     preset: str = Field(min_length=1, max_length=40)
     source: Source
-    segments: list[Segment] = Field(min_length=1)
+    segments: list[Segment] = Field(min_length=1, max_length=2000)
     captions: Captions = Captions()
-    framing: list[FramingKey] = []
-    broll: list[BRoll] = []
+    framing: list[FramingKey] = Field(default_factory=list, max_length=20000)
+    broll: list[BRoll] = Field(default_factory=list, max_length=100)
     audio: Audio = Audio()
-    titles: list[Title] = []
-    effects: list[Effect] = []
+    titles: list[Title] = Field(default_factory=list, max_length=50)
+    effects: list[Effect] = Field(default_factory=list, max_length=500)
 
     @property
     def output_duration(self) -> float:

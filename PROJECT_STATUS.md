@@ -2,7 +2,7 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-9-billing` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-28 · branch `saas/phase-10-security` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -15,11 +15,21 @@ _Updated 2026-11-27 · branch `saas/phase-9-billing` · baseline tag `baseline-p
 | 7. Web frontend | **Done** | `web/` (Next.js 16), browser e2e 2/2, backend tests pass |
 | 8. Video editor | **Done** | `web/src/app/(app)/clips/[id]/edit`, `web/src/lib/edl.ts`; browser 4/4, unit 9/9 |
 | 9. Subscriptions & payments | **Done** (provider calls untested without keys) | `backend/app/billing/`, `web/src/app/(app)/billing`, 12/12 billing tests |
-| 10–12 | Not started | see `ROADMAP.md` |
+| 10. Security hardening + admin | **Done** (no external pen test) | `backend/tests/test_security.py` (12), `backend/app/api/admin_ops.py`, `web/src/app/(app)/admin`, `SECURITY.md`; browser 8/8 |
+| 11–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 10:** security review of the whole branch (one High finding, fixed: Google sign-in could inherit
+an account someone else pre-registered with the victim's email); dependency audit (pip-audit, npm audit: none
+found); route sweeps proving every private route needs a session and every admin route a role; 4 MB request cap;
+EDL size caps; signed-in devices list with per-device sign-out; account deletion now database-first; download-name
+sanitising; stuck-job reaper (admin button + celery beat); feature switches (sign-ups, uploads, AI moments);
+Content-Security-Policy + Permissions-Policy on the web app; admin overview (health, 30-day analytics, switches,
+problems), users (search, role, suspend), all jobs (filter, cancel); user usage page. Open: no MFA, CSP still allows
+inline scripts, no external penetration test, Google + real payment providers still untested with real accounts.
 
 **Completed in Phase 9:** plans (Free/Starter/Pro/Business, monthly + yearly, INR via Razorpay and USD via Stripe —
 **placeholder prices in `backend/app/billing/catalog.py`**), checkout on the provider's page, webhooks with signature

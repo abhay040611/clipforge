@@ -25,3 +25,4 @@ stripe>=17.1                 # Phase 9: payments (international)
 # tests
 pytest>=9
 httpx>=0.29
+pip-audit>=2.10                # Phase 10: dependency vulnerability audit (pip-audit -r requirements.lock.txt)

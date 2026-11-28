@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import account, admin, auth, billing, clips, google, jobs, projects
+from app.api import account, admin, admin_ops, auth, billing, clips, google, jobs, projects
 from app.core.config import get_settings
 from app.db import session as dbs
 
@@ -39,7 +39,44 @@ async def unhandled(request: Request, exc: Exception):  # never leak stack trace
     return JSONResponse(status_code=500, content={"detail": "Internal error."})
 
 
-for r in (auth.router, auth.me_router, google.router, projects.router, jobs.router, clips.router, account.router, billing.router, admin.router):
+MAX_BODY = 4 * 1024 * 1024  # largest JSON body (big EDLs); uploads go straight to storage, never through the API
+
+
+class BodyLimit:
+    def __init__(self, app, limit: int = MAX_BODY):
+        self.app, self.limit = app, limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        declared = dict(scope.get("headers") or []).get(b"content-length")
+        if declared and declared.isdigit() and int(declared) > self.limit:
+            return await JSONResponse(status_code=413, content={"detail": "Request too large."})(scope, receive, send)
+        seen, refused = 0, False
+
+        async def guarded_send(msg):
+            if not refused:  # once we've answered 413, drop whatever the app tries to send
+                await send(msg)
+
+        async def limited():
+            nonlocal seen, refused
+            if refused:
+                return {"type": "http.disconnect"}
+            msg = await receive()
+            if msg["type"] == "http.request":
+                seen += len(msg.get("body", b""))
+                if seen > self.limit:
+                    # answer now (the framework would turn a raised error into a 400) and end the body for the app
+                    await JSONResponse(status_code=413, content={"detail": "Request too large."})(scope, receive, send)
+                    refused = True
+                    return {"type": "http.disconnect"}
+            return msg
+        await self.app(scope, limited, guarded_send)
+
+
+app.add_middleware(BodyLimit)
+
+for r in (auth.router, auth.me_router, google.router, projects.router, jobs.router, clips.router, account.router, billing.router, admin.router, admin_ops.router):
     app.include_router(r)
 
 

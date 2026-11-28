@@ -215,10 +215,10 @@
           "type": "integer"
         },
         "words": {
-          "default": [],
           "items": {
             "$ref": "#/$defs/Word"
           },
+          "maxItems": 20000,
           "title": "Words",
           "type": "array"
         }
@@ -531,6 +531,7 @@
       "items": {
         "$ref": "#/$defs/Segment"
       },
+      "maxItems": 2000,
       "minItems": 1,
       "title": "Segments",
       "type": "array"
@@ -552,18 +553,18 @@
       }
     },
     "framing": {
-      "default": [],
       "items": {
         "$ref": "#/$defs/FramingKey"
       },
+      "maxItems": 20000,
       "title": "Framing",
       "type": "array"
     },
     "broll": {
-      "default": [],
       "items": {
         "$ref": "#/$defs/BRoll"
       },
+      "maxItems": 100,
       "title": "Broll",
       "type": "array"
     },
@@ -578,18 +579,18 @@
       }
     },
     "titles": {
-      "default": [],
       "items": {
         "$ref": "#/$defs/Title"
       },
+      "maxItems": 50,
       "title": "Titles",
       "type": "array"
     },
     "effects": {
-      "default": [],
       "items": {
         "$ref": "#/$defs/Effect"
       },
+      "maxItems": 500,
       "title": "Effects",
       "type": "array"
     }

@@ -1,7 +1,8 @@
 # API Documentation
 
-_Status (Phase 9): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
-editing, exports and billing arrive in later phases._
+_Status (Phase 10): auth, account, projects, uploads, jobs, credits, clips/EDL editing, exports, billing and admin
+routes are live and tested. Every route except the public ones (health, auth, plans, webhooks) needs a session; this is
+checked by a test that sweeps all routes. Request bodies are capped at 4 MB (413)._
 
 ## Implemented HTTP routes (Phases 3–4)
 All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/PATCH/DELETE` must send header
@@ -68,6 +69,16 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `POST /admin/users/{id}/status` | admin | `{status: active or suspended}` |
 | `POST /admin/users/{id}/role` | admin | `{role: user, support or admin}` |
 | `GET /admin/audit?action=&limit=` | admin | audit entries |
+| `GET /me/sessions` | session | signed-in devices `[{id, current, created_at, expires_at, ip, user_agent}]` |
+| `DELETE /me/sessions/{id}` | session | sign that device out (your own sessions only, else 404); signing out the current one clears cookies |
+| `GET /usage?days=` | session | your credits used, minutes analysed, exports per day + totals (1–365 days) |
+| `GET /admin/health` | admin, support | database (schema revision), Redis (queue lengths), storage, workers (celery ping), disk, ffmpeg, AI provider, payment providers — each `{ok, ms, …}`, no connection details |
+| `GET /admin/jobs?status=&kind=&limit=` | admin, support | all users' jobs with email |
+| `POST /admin/jobs/{id}/cancel` | admin | cancel any user's job (credits returned) |
+| `POST /admin/jobs/reap?queued_minutes=60&running_minutes=30` | admin | fail stuck jobs and return their credits → `{reaped, job_ids}` |
+| `GET /admin/flags` · `PUT /admin/flags/{key}` | admin, support (read) · admin (write) | `signups_enabled`, `uploads_enabled`, `ai_moments_enabled`; `{enabled}`; audited |
+| `GET /admin/errors?limit=` | admin, support | failed jobs, webhook failures, media cleanup failures, unprocessed webhook count |
+| `GET /admin/analytics?days=` | admin, support | new users, minutes uploaded, exports per day; jobs by kind/status; AI cost; credits charged |
 
 **Credits:** 1 credit per started minute of source (analyze) or of each clip (render); moments: 1 credit with the heuristic method, 1 per started 10 minutes of source when Claude is used. Presets: `podcast_viral`, `business_authority`, `educational`, `motivational`, `gaming_highlights`, `interview`, `storytelling`, `documentary`, `news_commentary`, `cinematic_reels`. Held when a job is submitted, charged when it succeeds, returned if it fails or is cancelled.
 
@@ -103,6 +114,5 @@ Exit codes: 0 = QC PASS, 2 = QC FAIL, 1/other = error. `clips.json` = `[{"start"
 ## Planned routes (not built yet)
 | Area | Routes (prefix `/api/v1`) |
 |---|---|
-| Clips | `GET /projects/{id}/clips`, `GET /clips/{id}`, `PUT /clips/{id}/edl` (new version), `GET /clips/{id}/versions` |
-| Exports | `POST /clips/{id}/exports`, `GET /exports/{id}` (presigned download) |
-| Admin | `/admin/users`, `/admin/jobs`, `/admin/payments`, `/admin/credits`, `/admin/providers`, `/admin/health`, `/admin/flags` |
+| URL ingest | disabled (see `SECURITY.md`) |
+| Team workspaces, API keys | not planned yet |

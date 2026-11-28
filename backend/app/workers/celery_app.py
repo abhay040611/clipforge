@@ -41,3 +41,16 @@ def run_job_task(job_id: str) -> str:
         logging.getLogger("clipforge.worker").exception("job %s: unhandled worker error", job_id)
         jobs.fail_unhandled(job_id, e)
         return "failed"
+
+
+# Periodic housekeeping (run a scheduler with:  celery -A app.workers.celery_app beat).
+celery_app.conf.beat_schedule = {"reap-stuck-jobs": {"task": "clipforge.reap_stuck_jobs", "schedule": 15 * 60.0}}
+
+
+@celery_app.task(name="clipforge.reap_stuck_jobs")
+def reap_stuck_jobs_task() -> dict:
+    from app.api.admin_ops import reap_stuck
+    from app.db import session as dbs
+    dbs.engine()
+    with dbs._factory() as db:
+        return reap_stuck(db)

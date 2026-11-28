@@ -1,7 +1,8 @@
 # Security
 
-_Status (Phase 9): authentication, sessions, authorization, uploads and the audit log are built and covered by
-automated tests (`backend/tests/`). **No independent security review or penetration test has been done, and no
+_Status (Phase 10): authentication, sessions, authorization, uploads and the audit log are built and covered by
+automated tests (`backend/tests/`). Phase 10 added an automated code security review of the whole branch (one High
+finding, fixed), a dependency audit and a security test suite (`backend/tests/test_security.py`). **No independent security review or penetration test has been done, and no
 certification is claimed.**_
 
 ## Implemented controls (Phase 3) and the tests that prove them
@@ -31,19 +32,32 @@ certification is claimed.**_
 | AI output trust | Transcript text is untrusted input to the model; nothing the model returns is trusted: sentence ids re-checked, boundaries re-refined, every quote verified against the transcript, numbers checked | `test_llm_moments_verified_refined_and_labelled`, `test_hook_verification` |
 | Licensed media only | B-roll/music only from the user's own uploads with a recorded rights confirmation; edits can't reference another user's assets or swap the clip's source | `test_music_upload_needs_rights_and_real_audio`, `test_auto_edit_versions_and_export` |
 | Payments | Only verified provider webhooks grant credits (no browser "success" path); raw-body HMAC (Razorpay) / timestamped signature (Stripe, 5-min window); unique event id + processing in one transaction; Razorpay payment re-fetched and amount-checked; ledger key per payment; no card data (provider-hosted checkout); refunds admin-only and confirmed by webhook | `test_billing.py` (12) |
+| Every route needs sign-in | Sweep of **every** `/api/v1` route as an anonymous caller → 401, except a fixed public allow-list (health, auth, plans, webhooks) that the test keeps in sync with the app | `test_every_private_route_refuses_anonymous_callers`, `test_public_allowlist_is_current` |
+| Every admin route needs a role | Sweep of every `/api/v1/admin/*` route as a normal user → 403; `support` can read admin pages but not change anything | `test_every_admin_route_refuses_normal_users`, `test_support_can_read_but_not_write_admin` |
+| Google account pre-hijacking | Linking Google to an existing **unverified** account wipes the password someone else may have set and signs out all its sessions | `test_google_cannot_inherit_an_attackers_unverified_account` |
+| Request size | 4 MB cap on API request bodies (declared or streamed/chunked) → 413; uploads go straight to storage | `test_oversized_bodies_are_refused` |
+| EDL size | Caps on segments (2,000), words (20,000), framing keys (20,000), effects (500), titles (50), b-roll (100) | `test_edl_size_limits` |
+| Active sessions | Users see their signed-in devices (browser, IP, time) and can sign any of them out; other users' session ids → 404; audited | `test_sessions_list_and_revoke`, browser `security.spec.ts` |
+| Account deletion order | Database first, media after; if storage fails the account is still gone and the leftover prefix is logged for an admin | `test_account_deletion_survives_storage_failure` |
+| Stuck jobs | Reaper fails jobs queued > 60 min or running with no progress for 30 min and returns their credits (admin button + celery beat every 15 min); idempotent | `test_reaper_fails_stuck_jobs_and_returns_credits` |
+| Feature switches | Admin-only, audited: pause sign-ups, pause uploads, turn off AI moment detection | `test_feature_flags_enforced_and_audited` |
+| Download names | Titles from users/transcripts are stripped of path parts, quotes and control characters before becoming file names | `test_safe_download_name` |
+| Web headers | CSP (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, only Razorpay/storage origins allowed), Permissions-Policy, nosniff, DENY framing | browser `security.spec.ts` |
+| Dependencies | `pip-audit` (backend lock file) and `npm audit` (web): no known vulnerabilities on 2026-11-28 | run before each release |
 | Secrets | Only from environment / git-ignored `infra/.env`; commits scanned for secret values before each phase commit | manual check per commit |
 
 ## Known limitations / open items
 | Item | Risk | Plan |
 |---|---|---|
-| Per-email lockout can be triggered by an attacker to block a victim for 15 min | Low (DoS only) | Phase 10: CAPTCHA-free alternative such as email unlock link |
+| Per-email lockout can be triggered by an attacker to block a victim for 15 min | Low (DoS only) | **Accepted**: the victim can still reset their password (reset clears the lockout path) and Google sign-in is unaffected |
 | Google flow never run against real Google (no client credentials yet) | Medium until tested | Test with real credentials before launch |
 | SMTP backend not exercised against a real mail server | Low | Test with provider in Phase 12 |
-| No MFA, no "active sessions" list in the UI | Medium | Phase 10 |
-| Account deletion removes media before the DB commit; a DB failure afterwards leaves an account without media | Low | Move deletion to a background job with retry (Phase 10) |
-| A job whose queue message is lost stays `queued` (credits held) until cancelled | Low | Phase 10: stuck-job reaper |
+| No MFA (active-sessions list is done) | Medium | Before launch, at least for admins |
+| Leftover media after a storage failure during account deletion is logged, not retried automatically | Low | Admin sees it under Admin → Problems; automatic retry later |
+| CSP allows `'unsafe-inline'` scripts (Next.js inline bootstrap) | Low–medium (XSS impact) | Move to nonces once the app renders those pages dynamically |
+| Stuck-job reaper only runs on a schedule if `celery beat` is started | Low | `DEPLOYMENT.md` |
 | Behind a reverse proxy, client IPs need `uvicorn --proxy-headers --forwarded-allow-ips` | Rate limits keyed on proxy IP if misconfigured | `DEPLOYMENT.md`, Phase 12 |
-| Dependency vulnerability audit not yet automated | Unknown | Phase 10 (pip-audit, npm audit) |
+| Dependency audit is run by hand, not in CI | Low | Add to CI in Phase 12 |
 
 ## Still to build
 | Control | Phase |

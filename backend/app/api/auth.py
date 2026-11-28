@@ -4,6 +4,7 @@ Anti-enumeration: signup, login, resend and forgot-password give the same answer
 """
 from __future__ import annotations
 
+import uuid
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -128,6 +129,9 @@ def revoke_all_sessions(db: DB, user_id, except_id=None) -> None:
 def signup(body: SignupIn, request: Request, db: DB = Depends(get_db)):
     ip = client_ip(request) or "unknown"
     ratelimit.hit("signup-ip", ip, limit=10, window_s=3600)
+    from app.services.flags import enabled
+    if not enabled(db, "signups_enabled", True):
+        raise HTTPException(403, "New sign-ups are paused right now.")
     if problem := password_problem(body.password, body.email):
         raise HTTPException(422, problem)
     existing = find_user(db, body.email)
@@ -251,6 +255,29 @@ def me(user: User = Depends(current_user)):
     return user_out(user)
 
 
+@me_router.get("/sessions")
+def my_sessions(sess: Session = Depends(current_session), db: DB = Depends(get_db)):
+    rows = db.scalars(select(Session).where(Session.user_id == sess.user_id, Session.revoked_at.is_(None),
+                                            Session.expires_at > now()).order_by(Session.created_at.desc()))
+    return [{"id": str(s.id), "current": s.id == sess.id, "created_at": s.created_at.isoformat(),
+             "expires_at": s.expires_at.isoformat(), "ip": str(s.ip) if s.ip else None,
+             "user_agent": s.user_agent} for s in rows]
+
+
+@me_router.delete("/sessions/{session_id}")
+def revoke_session(session_id: uuid.UUID, request: Request, response: Response, sess: Session = Depends(current_session),
+                   db: DB = Depends(get_db)):
+    target = db.scalar(select(Session).where(Session.id == session_id, Session.user_id == sess.user_id))
+    if not target:
+        raise HTTPException(404, "Not found.")
+    target.revoked_at = target.revoked_at or now()
+    audit(db, "auth.session_revoked", sess.user_id, "session", target.id, client_ip(request))
+    db.commit()
+    if target.id == sess.id:
+        clear_session_cookies(response)
+    return {"status": "ok"}
+
+
 @me_router.post("/password")
 def change_password(body: ChangePasswordIn, request: Request, sess: Session = Depends(current_session),
                     db: DB = Depends(get_db)):
@@ -275,11 +302,10 @@ def delete_account(body: DeleteIn, request: Request, response: Response, sess: S
     if user.password_hash and not verify_password(user.password_hash, body.password or ""):
         raise HTTPException(401, "Password is incorrect.")
     ip = client_ip(request)
-    removed = storage.delete_prefix(f"users/{user.id}/")
+    prefix = f"users/{user.id}/"
     has_money_history = (db.scalar(select(func.count()).select_from(Payment).where(Payment.user_id == user.id)) or
                          db.scalar(select(func.count()).select_from(CreditLedger).where(CreditLedger.user_id == user.id)))
-    audit(db, "account.deleted", user.id, "user", user.id, ip, media_objects=removed,
-          mode="anonymised" if has_money_history else "hard")
+    audit(db, "account.deleted", user.id, "user", user.id, ip, mode="anonymised" if has_money_history else "hard")
     if has_money_history:
         # Billing/credit records must be kept: anonymise the account and remove all content
         from app.db.models import MediaAsset, OAuthAccount, Project
@@ -294,5 +320,10 @@ def delete_account(body: DeleteIn, request: Request, response: Response, sess: S
         db.flush()
         db.delete(user)
     db.commit()
+    try:  # media last: if storage fails now, the account is already gone and an admin can retry the cleanup
+        storage.delete_prefix(prefix)
+    except Exception as e:  # noqa: BLE001
+        audit(db, "account.media_cleanup_failed", None, "storage_prefix", prefix, ip, error=str(e)[:200])
+        db.commit()
     clear_session_cookies(response)
     return {"status": "ok"}

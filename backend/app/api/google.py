@@ -98,6 +98,9 @@ def callback(request: Request, code: str = "", state: str = "", db: DB = Depends
     if user and user.status != "active":
         raise HTTPException(403, "This account is not active.")
     if not user:
+        from app.services.flags import enabled
+        if not enabled(db, "signups_enabled", True):
+            raise HTTPException(403, "New sign-ups are paused right now.")
         user = User(email=claims["email"], display_name=(claims.get("name") or "")[:120] or None,
                     email_verified_at=now())
         db.add(user)

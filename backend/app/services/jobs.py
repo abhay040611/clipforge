@@ -357,6 +357,12 @@ def _analyze(job: Job, asset: MediaAsset, scratch: Path) -> tuple[dict, int]:
             credits.cost_for_seconds(asset.duration_s or 0))
 
 
+def _safe_download_name(title: str) -> str:
+    """Download file name from a user/transcript title: no path parts, quotes, control characters or CR/LF."""
+    clean = "".join(ch for ch in title if ch.isprintable() and ch not in '"\\/<>|:*?')
+    return (clean.strip()[:80] or "clip") + ".mp4"
+
+
 def _latest_analysis(asset: MediaAsset) -> dict:
     with dbs._factory() as db:
         tr = db.scalar(select(Transcript).where(Transcript.asset_id == asset.id).order_by(Transcript.created_at.desc()))
@@ -392,7 +398,7 @@ def _render(job: Job, asset: MediaAsset, scratch: Path) -> tuple[dict, int]:
         _upload(out.with_suffix(".jpg"), thumb_key, "image/jpeg")
         with dbs._factory() as db:
             a = MediaAsset(owner_id=job.user_id, project_id=job.project_id, kind="render", storage_key=key,
-                           original_filename=f"{(clip.get('title') or f'clip_{i + 1}')[:80]}.mp4",
+                           original_filename=_safe_download_name(clip.get("title") or f"clip_{i + 1}"),
                            content_type="video/mp4", bytes=out.stat().st_size,
                            duration_s=report["measured"]["duration"], upload_status="validated",
                            probe={"qc_passed": report["passed"], "width": preset["width"], "height": preset["height"],
@@ -417,7 +423,10 @@ def _moments(job: Job, asset: MediaAsset) -> tuple[dict, int]:
     analysis = _latest_analysis(asset)
     ctx.check()
     ctx.begin("detect")
-    provider = default_provider() if job.params.get("use_ai", True) else None
+    from app.services.flags import enabled
+    with dbs._factory() as fdb:
+        ai_on = enabled(fdb, "ai_moments_enabled", True)
+    provider = default_provider() if job.params.get("use_ai", True) and ai_on else None
     res = detect(analysis["transcript"], job.params.get("preset") or "podcast_viral",
                  int(job.params.get("count") or 8), provider)
     ctx.check()

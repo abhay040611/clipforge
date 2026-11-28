@@ -1,5 +1,5 @@
 "use client";
-import { Coins, CreditCard, Download, FolderOpen, LayoutDashboard, LogOut, Palette, ShieldCheck, Upload, User as UserIcon } from "lucide-react";
+import { Activity, BarChart3, Coins, CreditCard, Download, FolderOpen, LayoutDashboard, LogOut, Palette, ShieldCheck, Upload, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/upload", label: "Upload", icon: Upload },
   { href: "/projects", label: "Projects", icon: FolderOpen },
   { href: "/exports", label: "Exports", icon: Download },
+  { href: "/usage", label: "Usage", icon: BarChart3 },
   { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/settings/brand", label: "Brand", icon: Palette },
   { href: "/settings/account", label: "Account", icon: UserIcon },
@@ -58,8 +59,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface/60 p-4 md:flex">
           <Logo href="/dashboard" />
           <nav className="mt-8 space-y-1" aria-label="Main">
-            {[...NAV, ...(s.user.role === "admin" || s.user.role === "support" ? [{ href: "/admin/billing", label: "Admin billing", icon: ShieldCheck }] : [])].map(({ href, label, icon: Icon }) => {
-              const active = path === href || (href !== "/dashboard" && path.startsWith(href));
+            {[...NAV, ...(s.user.role === "admin" || s.user.role === "support" ? [{ href: "/admin", label: "Admin", icon: Activity }, { href: "/admin/billing", label: "Admin billing", icon: ShieldCheck }] : [])].map(({ href, label, icon: Icon }) => {
+              const active = path === href || (href !== "/dashboard" && href !== "/admin" && path.startsWith(href));
               return (
                 <Link
                   key={href}

@@ -58,6 +58,16 @@ One worker can take both queues for local use: `-Q gpu,cpu`. Windows needs `--po
 prefork. Temporary job files go to `WORKER_SCRATCH` (default `work/saas/<job id>`) and are deleted after each job.
 Job settings: `WHISPER_MODEL` (auto), `TRANSCRIBE_CHUNK_S` (600), `MAX_CLIPS_PER_JOB` (20), `FREE_SIGNUP_CREDITS` (30).
 
+**Scheduler (Phase 10).** Run one `celery beat` next to the workers so stuck jobs are cleaned up every 15 minutes
+(queued > 60 min, or running with no progress for 30 min → failed, credits returned):
+```powershell
+.venv\Scripts\celery.exe -A app.workers.celery_app beat
+```
+Without it, an admin can do the same from Admin → Problems → "Stop stuck jobs".
+
+**Feature switches.** Admin → Overview: pause sign-ups, pause uploads (maintenance), turn off AI moment detection
+(heuristic only, no AI cost). All default on; every change is in the audit log.
+
 ## Web app (Phase 7)
 ```powershell
 cd web
@@ -68,6 +78,8 @@ npx playwright test    # browser end-to-end test on an isolated stack (uses inst
 ```
 `API_URL` points the `/api` rewrite at the backend. The browser uploads directly to object storage, so the bucket's
 CORS rules (set by `ensure_bucket()` from `CORS_ORIGINS`) must list the web app's origin.
+`S3_PUBLIC_ORIGIN` (build time) is the storage origin the browser uses; the Content-Security-Policy only allows uploads
+to, and media from, that origin (default `http://127.0.0.1:58333`). Set it to the public storage/CDN origin in production.
 
 ## Payments (Phase 9)
 1. Create plans/prices in the Razorpay and Stripe dashboards (test mode first) matching `backend/app/billing/catalog.py`

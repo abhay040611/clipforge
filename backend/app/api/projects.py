@@ -139,6 +139,9 @@ def list_assets(project_id: uuid.UUID, user: User = Depends(current_user), db: D
 def create_upload(body: UploadIn, request: Request, user: User = Depends(verified_user), db: DB = Depends(get_db)):
     s = get_settings()
     ratelimit.hit("upload-user", str(user.id), limit=60, window_s=3600)
+    from app.services.flags import enabled
+    if not enabled(db, "uploads_enabled", True):
+        raise HTTPException(503, "Uploads are paused for maintenance. Please try again soon.")
     project = own_project(db, user, body.project_id)
     ext = PurePath(body.filename).suffix.lower()
     allowed = AUDIO_TYPES if body.kind == "music" else VIDEO_TYPES
