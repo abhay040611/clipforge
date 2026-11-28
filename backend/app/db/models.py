@@ -49,7 +49,7 @@ def fk(target: str, ondelete: str = "CASCADE", nullable: bool = False, index: bo
 ROLES = ("user", "support", "admin")
 USER_STATUS = ("active", "suspended", "deleted")
 JOB_STATUS = ("queued", "running", "succeeded", "failed", "cancelled")
-JOB_KINDS = ("ingest", "analyze", "moments", "render", "export")
+JOB_KINDS = ("ingest", "analyze", "moments", "edit", "render", "export")
 ASSET_KINDS = ("source", "proxy", "audio", "broll", "music", "logo", "render", "thumbnail", "artifact")
 LEDGER_KINDS = ("grant", "hold", "capture", "release", "refund", "admin_adjust", "expire")
 PROVIDERS = ("razorpay", "stripe")

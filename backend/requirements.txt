@@ -19,6 +19,7 @@ av==15.1.0                     # faster-whisper 1.2.1 breaks on PyAV 16+ (depend
 nvidia-cublas-cu12==12.9.2.10  # same CUDA libs as the engine's system Python (D2)
 nvidia-cudnn-cu12==9.28.1.4
 anthropic>=2.14              # Phase 5: Claude moment detection (optional at runtime)
+opencv-python-headless>=5.1   # Phase 6: face detection (YuNet model in backend/models/)
 # tests
 pytest>=9
 httpx>=0.29

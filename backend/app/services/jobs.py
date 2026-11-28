@@ -51,6 +51,8 @@ def estimate_cost(kind: str, asset: MediaAsset, params: dict) -> int:
         return sum(credits.cost_for_seconds(c["end"] - c["start"]) for c in params["clips"])
     if kind == "moments":  # held for the AI path; the heuristic path is charged 1
         return max(1, math.ceil((asset.duration_s or 0) / 600))
+    if kind in ("edit", "export"):
+        return credits.cost_for_seconds(params["duration_s"])
     raise JobError("bad_kind", f"unknown job kind {kind}")
 
 
@@ -249,6 +251,9 @@ def run_job(job_id: str) -> str:
             result, charge = _render(job, asset, scratch)
         elif job.kind == "moments":
             result, charge = _moments(job, asset)
+        elif job.kind in ("edit", "export"):
+            from app.services.editing import run_edit
+            result, charge = run_edit(job, asset, scratch)
         else:
             raise JobError("bad_kind", f"unknown job kind {job.kind}")
         status = "succeeded"

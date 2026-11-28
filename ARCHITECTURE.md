@@ -3,7 +3,8 @@
 _Status: Phase 2 built the schema (`backend/app/db/models.py`, migration `d69d54c2a3e3`), the EDL schema
 (`backend/app/schemas/edl.py`) and local infra; Phase 4 the jobs/workers and engine adapter; Phase 5 the intelligence layer
 (`backend/app/intelligence/`). Differences from the plan below: topics use lexical cohesion (no embedding model yet),
-no speaker diarization or audio-emotion signal yet. Editing (stage 12) is still **proposed**. Nothing below the "Current system" section is built yet. Phase 2 turns this into a
+no speaker diarization or audio-emotion signal yet. Phase 6 built editing (`backend/app/editing/`: EDL builder, captions, face tracking, renderer); differences: no
+split-screen layout, b-roll from user uploads only (stock provider not connected). Nothing below the "Current system" section is built yet. Phase 2 turns this into a
 reviewed schema and service contracts; each later phase updates this file with what actually exists._
 
 ---

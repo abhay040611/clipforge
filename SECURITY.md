@@ -1,6 +1,6 @@
 # Security
 
-_Status (Phase 5): authentication, sessions, authorization, uploads and the audit log are built and covered by
+_Status (Phase 6): authentication, sessions, authorization, uploads and the audit log are built and covered by
 automated tests (`backend/tests/`). **No independent security review or penetration test has been done, and no
 certification is claimed.**_
 
@@ -29,6 +29,7 @@ certification is claimed.**_
 | Credit limits can't be bypassed | Hold at submit under a row lock; DB CHECK balance ≥ held; idempotent per hold | `test_concurrent_submissions_cannot_overspend`, `test_insufficient_credits_rejected` |
 | Worker failure safety | Any crash marks the job failed and releases credits; internals hidden in production | `test_worker_crash_fails_job_and_releases_credits` |
 | AI output trust | Transcript text is untrusted input to the model; nothing the model returns is trusted: sentence ids re-checked, boundaries re-refined, every quote verified against the transcript, numbers checked | `test_llm_moments_verified_refined_and_labelled`, `test_hook_verification` |
+| Licensed media only | B-roll/music only from the user's own uploads with a recorded rights confirmation; edits can't reference another user's assets or swap the clip's source | `test_music_upload_needs_rights_and_real_audio`, `test_auto_edit_versions_and_export` |
 | Secrets | Only from environment / git-ignored `infra/.env`; commits scanned for secret values before each phase commit | manual check per commit |
 
 ## Known limitations / open items

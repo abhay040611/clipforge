@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from typing import Literal
 import subprocess
 import uuid
 from pathlib import PurePath
@@ -23,8 +24,9 @@ router = APIRouter(prefix="/api/v1", tags=["projects"])
 
 VIDEO_TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime", ".mkv": "video/x-matroska",
                ".webm": "video/webm", ".m4v": "video/x-m4v", ".avi": "video/x-msvideo"}
+AUDIO_TYPES = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".aac": "audio/aac"}
 # container names ffprobe reports for those types
-ALLOWED_FORMATS = {"mov", "mp4", "m4a", "3gp", "3g2", "mj2", "matroska", "webm", "avi"}
+ALLOWED_FORMATS = {"mov", "mp4", "m4a", "3gp", "3g2", "mj2", "matroska", "webm", "avi", "mp3", "wav", "aac"}
 
 
 class ProjectIn(BaseModel):
@@ -41,6 +43,8 @@ class UploadIn(BaseModel):
     project_id: uuid.UUID
     filename: str = Field(min_length=1, max_length=255)
     size_bytes: int = Field(gt=0)
+    kind: Literal["source", "broll", "music"] = "source"
+    rights_confirmed: bool = False  # required for b-roll and music: the user owns or licenses it
 
 
 class AssetOut(BaseModel):
@@ -136,20 +140,23 @@ def create_upload(body: UploadIn, request: Request, user: User = Depends(verifie
     ratelimit.hit("upload-user", str(user.id), limit=60, window_s=3600)
     project = own_project(db, user, body.project_id)
     ext = PurePath(body.filename).suffix.lower()
-    if ext not in VIDEO_TYPES:
-        raise HTTPException(415, f"Unsupported file type. Allowed: {', '.join(sorted(VIDEO_TYPES))}")
+    allowed = AUDIO_TYPES if body.kind == "music" else VIDEO_TYPES
+    if ext not in allowed:
+        raise HTTPException(415, f"Unsupported file type. Allowed: {', '.join(sorted(allowed))}")
+    if body.kind != "source" and not body.rights_confirmed:
+        raise HTTPException(422, "Confirm that you own or have licensed this file (rights_confirmed).")
     if body.size_bytes > s.max_upload_bytes:
         raise HTTPException(413, "File is too large.")
-    key = storage.new_key(user.id, "source", ext)
-    asset = MediaAsset(owner_id=user.id, project_id=project.id, kind="source", storage_key=key,
-                       original_filename=display_name(body.filename), content_type=VIDEO_TYPES[ext],
-                       bytes=body.size_bytes)
+    key = storage.new_key(user.id, body.kind, ext)
+    asset = MediaAsset(owner_id=user.id, project_id=project.id, kind=body.kind, storage_key=key,
+                       original_filename=display_name(body.filename), content_type=allowed[ext],
+                       bytes=body.size_bytes, license=None if body.kind == "source" else "user_upload")
     db.add(asset)
     db.flush()
     audit(db, "upload.created", user.id, "asset", asset.id, client_ip(request), declared_bytes=body.size_bytes)
     db.commit()
-    return {"asset_id": str(asset.id), "method": "PUT", "url": storage.presign_put(key, VIDEO_TYPES[ext]),
-            "headers": {"Content-Type": VIDEO_TYPES[ext]}, "expires_in": s.presign_ttl_s}
+    return {"asset_id": str(asset.id), "method": "PUT", "url": storage.presign_put(key, allowed[ext]),
+            "headers": {"Content-Type": allowed[ext]}, "expires_in": s.presign_ttl_s}
 
 
 def sniff_container(head: bytes) -> str | None:
@@ -161,6 +168,12 @@ def sniff_container(head: bytes) -> str | None:
         return "matroska"  # mkv + webm
     if head[:4] == b"RIFF" and head[8:12] == b"AVI ":
         return "avi"
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return "wav"
+    if head[:3] == b"ID3" or (len(head) > 1 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0 and head[1] & 0x06):
+        return "mp3"
+    if len(head) > 1 and head[0] == 0xFF and head[1] & 0xF6 == 0xF0:
+        return "aac"
     return None
 
 
@@ -180,11 +193,17 @@ def ffprobe_url(url: str, demuxer: str) -> dict | None:
         return None
 
 
-def summarize_probe(data: dict) -> dict | None:
+def summarize_probe(data: dict, kind: str = "source") -> dict | None:
     fmt = data.get("format") or {}
     names = set((fmt.get("format_name") or "").split(","))
     if not names & ALLOWED_FORMATS:
         return None
+    if kind == "music":
+        audio = next((st for st in data.get("streams", []) if st.get("codec_type") == "audio"), None)
+        if not audio:
+            return None
+        return {"format": fmt.get("format_name"), "duration_s": float(fmt.get("duration") or 0),
+                "acodec": audio.get("codec_name"), "has_audio": True}
     video = next((st for st in data.get("streams", []) if st.get("codec_type") == "video"
                   and (st.get("disposition") or {}).get("attached_pic") != 1), None)
     if not video:
@@ -221,9 +240,12 @@ def complete_upload(asset_id: uuid.UUID, request: Request, user: User = Depends(
     demuxer = sniff_container(storage.read_head(asset.storage_key, 64))
     if not demuxer:
         reject("This file isn't a readable video.")
-    info = summarize_probe(ffprobe_url(storage.presign_get(asset.storage_key), demuxer) or {})
+    allowed_demuxers = ("mp3", "wav", "aac", "mov") if asset.kind == "music" else ("mov", "matroska", "avi")
+    if demuxer not in allowed_demuxers:
+        reject("This file isn't a readable audio file." if asset.kind == "music" else "This file isn't a readable video.")
+    info = summarize_probe(ffprobe_url(storage.presign_get(asset.storage_key), demuxer) or {}, asset.kind)
     if not info:
-        reject("This file isn't a readable video.")
+        reject("This file isn't a readable audio file." if asset.kind == "music" else "This file isn't a readable video.")
     if info["duration_s"] <= 0 or info["duration_s"] > s.max_source_seconds:
         reject(f"Video length must be between 0 and {s.max_source_seconds // 3600} hours.")
     asset.probe, asset.duration_s, asset.upload_status = info, info["duration_s"], "validated"

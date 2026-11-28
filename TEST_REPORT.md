@@ -4,6 +4,34 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 6 — 2026-11-28 (branch `saas/phase-6-editing`)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Backend suite `cd backend; .venv\Scripts\python.exe -m pytest -q` | **PASS 149/149** (7.6 min) |
+| | **All 10 presets** render a 9:16 clip from the real-speech test video and **pass QC**; loudness within 1 LU of each preset's target | 10/10 |
+| | 1:1, 16:9 and 4:5 outputs pass QC at the right size | 3/3 |
+| | **Caption sync** (exit criterion ≤ 50 ms): rendered clip re-transcribed, caption word times vs spoken times | **88/88 matched, median 27 ms**, p95 113 ms |
+| | **Face framing** (exit criterion ≥ 95%): real face footage moving ±600 px across a 1920×1080 frame, reframed to 9:16; share of source-face samples where the output shows the face | **tracked 100%** vs centre crop 34% |
+| | Music ducking, tapped inside the real render graph: music drops **11 dB** under speech vs the pause (test requires ≥ 8 dB); a music render passes QC | pass |
+| | B-roll cut-in visible during its window and gone after | pass |
+| | Units: Hinglish transliteration (5 cases), styles for all presets, 5 caption templates incl. Devanagari font, EDL decisions (cuts, no caption overlaps, punch-in spacing, safe-zone position, title), unsupported language refused, blur fallback without faces, piecewise expression | pass |
+| | API: automatic edit job → clip v1 (author ai, QC PASS) → manual EDL edit → v2 (author user); stale base version 409, invalid EDL 422, source swap 422, another user's asset 404; export v2 → download; other user 404 on clip/export; music upload needs rights confirmation and real audio | pass |
+| 2 | Migration `c32fb2721519` (edit job kind) | applied to dev DB |
+| 3 | Engine regression | **PASS 16/16** |
+
+**Found and fixed while testing:** the face tracker flipped between the speaker and a toy / restarted at every source
+cut (fixed: tracks match against recent history, only foreground faces can be the subject); causal smoothing lagged
+behind a moving face — 69% in frame (fixed: offline zero-lag smoothing, 100%); two flawed ducking measurements
+(voice leaking into the measurement band) replaced by a tap on the real render graph.
+
+**Not tested / limits:** face framing measured on one clip with synthetic motion of real footage, not a labelled
+multi-speaker set; active speaker = mouth-motion estimate (no audio-visual diarization); "split" multi-speaker layout
+not rendered yet; no licensed stock-footage provider connected (b-roll = user uploads + search suggestions);
+English / Devanagari caption translation not available (refused, not faked).
+
+---
+
 ## Phase 5 — 2026-11-28 (branch `saas/phase-5-moments`)
 
 | # | Test | Result |

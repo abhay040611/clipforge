@@ -2,7 +2,7 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-5-moments` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-27 · branch `saas/phase-6-editing` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -11,11 +11,19 @@ _Updated 2026-11-27 · branch `saas/phase-5-moments` · baseline tag `baseline-p
 | 3. Backend + auth | **Done** | `backend/app/api/` (72/72 tests), `SECURITY.md` |
 | 4. Engine integration + jobs | **Done** | `backend/app/services/jobs.py`, `backend/app/pipeline/` (95/95 tests, 2-hour benchmark) |
 | 5. Intelligent clip detection | **Done** (heuristic tested; Claude path built, not run) | `backend/app/intelligence/`, 118/118 tests, benchmark |
-| 6–12 | Not started | see `ROADMAP.md` |
+| 6. Automatic editing | **Done** | `backend/app/editing/`, 149/149 tests, caption sync 27 ms, framing 100% on test clip |
+| 7–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 6:** automatic editing from a candidate into an EDL: silence/filler cuts, word-level captions
+(5 templates, emphasis, safe zones, Devanagari font, Hinglish transliteration), face-tracked reframing for 9:16 / 1:1 /
+16:9 / 4:5 (YuNet + active-speaker estimate + zero-lag smoothing, blur fallback), restrained punch-ins, title cards,
+voice enhancement, loudness, user music with ducking, user b-roll cut-ins + b-roll suggestions; per-preset editing
+rules for all 10 presets; clip versions (AI v1, user edits), exports with QC. Limits: no split-screen layout, no stock
+provider, no caption translation; face model `backend/models/face_detection_yunet_2023mar.onnx` (MIT, OpenCV Zoo).
 
 **Completed in Phase 5:** moment detection (`moments` job): transcript structure (sentences, thought units,
 topics), 10 presets, 10-dimension scores with rationale + evidence, boundary refinement, housekeeping removal,

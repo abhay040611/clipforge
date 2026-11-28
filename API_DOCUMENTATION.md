@@ -1,6 +1,6 @@
 # API Documentation
 
-_Status (Phase 5): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
+_Status (Phase 6): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
 editing, exports and billing arrive in later phases._
 
 ## Implemented HTTP routes (Phases 3–4)
@@ -25,7 +25,7 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `GET /projects` · `POST /projects` | session | list · `{name}` → `201 ProjectOut` |
 | `GET /projects/{id}` · `DELETE /projects/{id}` | session | ProjectOut · deletes project + its media |
 | `GET /projects/{id}/assets` | session | `[AssetOut]` |
-| `POST /uploads` | verified | `{project_id, filename, size_bytes}` → `201 {asset_id, method:"PUT", url, headers, expires_in}` |
+| `POST /uploads` | verified | `{project_id, filename, size_bytes, kind? (source, broll, music), rights_confirmed? (required for broll/music)}` → `201 {asset_id, method:"PUT", url, headers, expires_in}` |
 | `POST /uploads/{asset_id}/complete` | verified | → `200 AssetOut {status:"validated", duration_s, width, height, fps, has_audio}` / `422` rejected |
 | `GET /assets/{id}` · `GET /assets/{id}/download` | session | AssetOut · `{url, expires_in}` presigned GET |
 | `POST /jobs` | verified | `{kind:"analyze", asset_id, language?}` or `{kind:"render", asset_id, clips:[{start,end,title?}], platform?, captions?}`, optional `idempotency_key` → `202 Job` / `402` not enough credits / `409` video not ready |
@@ -35,6 +35,12 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `POST /jobs` (moments) | verified | `{kind:"moments", asset_id, preset?, count? (1-20), use_ai? (default true)}` → `202 Job`; needs a finished analyze job first |
 | `GET /jobs/{id}/candidates` | session | ranked `[{id, rank, start, end, title, title_is_quote, category, total_score, method, score_label, scores:{10 dims: {score, rationale, evidence}}, hooks:[{style, text, is_quote, verified}], rejected_hooks, refinements, transcript, why}]` |
 | `POST /jobs` (render from candidates) | verified | `{kind:"render", asset_id, candidate_ids:[...]}` instead of `clips` |
+| `POST /clips` | verified | `{candidate_id, aspect? (9:16, 1:1, 16:9, 4:5), preset?, caption_template? (bold_pop, clean_subtitle, karaoke, boxed, minimal), language_mode? (source, hinglish_latin), captions?, music_asset_id?, broll?:[{asset_id,t,d}]}` → `202` edit job; result `{clip_id, version, export_id, qc_passed, edit_notes, framing}` |
+| `GET /clips?project_id=` · `GET /clips/{id}` | session | clips with versions + exports; `GET /clips/{id}` includes the current EDL |
+| `GET /clips/{id}/versions/{n}` | session | `{version, author: ai or user, edl}` |
+| `PUT /clips/{id}/edl` | session | `{edl, base_version}` → new version (`409` if someone saved first, `422` invalid EDL or source change, `404` for assets you don't own) |
+| `POST /clips/{id}/export` | verified | `{version?}` → `202` export job |
+| `GET /exports/{id}` | session | `{status, aspect, resolution, qc, url, thumbnail_url}` |
 | `GET /jobs/{id}/outputs` | session | render outputs `[{asset_id, title, start, end, duration_s, qc_passed, qc, url, thumbnail_url}]` |
 | `GET /credits` | session | `{balance, held, available, ledger:[…]}` |
 | `POST /admin/users/{id}/credits` | admin | `{amount, note, idempotency_key}` → `{applied, balance, held, available}` |
