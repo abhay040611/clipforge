@@ -8,9 +8,11 @@ overlay (one .ass), b-roll cut-ins with fades, voice enhancement, music with sid
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 
 from app.editing import captions as capmod
+from app.editing import encoders
 from app.editing.styles import OUTPUT_SIZES
 from app.pipeline.engine_adapter import engine_call
 from engine import qc
@@ -33,6 +35,18 @@ def piecewise(keys: list[tuple[float, float]], var: str = "t") -> str:
     return erender.sum_expr(terms)
 
 
+def blur_fill(w: int, h: int) -> str:
+    """The engine's blurred-background layout, with the blur done at quarter size and scaled back up.
+    A 25-px box blur on a full 1080x1920 frame was ~70% of render time; at quarter size (6 px) it looks the same and
+    the video graph runs ~3x faster (Phase 11 measurement)."""
+    qw, qh = w // 4 // 2 * 2, h // 4 // 2 * 2
+    return (f"split[rfa][rfb];"
+            f"[rfa]scale={qw}:{qh}:force_original_aspect_ratio=increase,crop={qw}:{qh},"
+            f"boxblur=6:2,eq=brightness=-0.08,scale={w}:{h}:flags=bilinear[rfbg];"
+            f"[rfb]scale={w}:{h}:force_original_aspect_ratio=decrease:flags=lanczos[rffg];"
+            f"[rfbg][rffg]overlay=(W-w)/2:(H-h)/2,setsar=1")
+
+
 def _video_chain(edl: dict, src_w: int, src_h: int, W: int, H: int, fps: int, vexpr: str) -> list[str]:
     chain = [f"[0:v]fps={fps}", f"select='{vexpr}'", "setpts=N/FRAME_RATE/TB"]
     keys = edl.get("framing") or [{"t": 0, "mode": "blur"}]
@@ -46,7 +60,7 @@ def _video_chain(edl: dict, src_w: int, src_h: int, W: int, H: int, fps: int, ve
         chain.append(f"crop={cw}:{ch}:x='clip({piecewise(xs)},0,iw-ow)':y='clip({piecewise(ys)},0,ih-oh)'")
         chain.append(f"scale={W}:{H}:flags=lanczos,setsar=1")
     else:
-        chain.append(erender.reframe_filter("fit" if mode == "fit" else "blur", W, H))
+        chain.append(erender.reframe_filter("fit", W, H) if mode == "fit" else blur_fill(W, H))
     zooms = [e for e in edl.get("effects", []) if e["type"] in ("punch_in", "zoom")]
     if zooms:
         zk = [(0.0, 1.0)]
@@ -80,7 +94,7 @@ def _audio_graph(edl: dict, expr: str, has_audio: bool, music_input: int | None,
 
 
 def render(edl: dict, src: Path, src_info: dict, work: Path, out: Path, assets: dict[str, Path] | None = None,
-           runner=None) -> dict:
+           runner=None, encoder: str | None = None) -> dict:
     """Render the EDL. `assets` maps asset ids (music, b-roll) to local files. Returns the QC report."""
     assets = assets or {}
     work.mkdir(parents=True, exist_ok=True)
@@ -98,7 +112,10 @@ def render(edl: dict, src: Path, src_info: dict, work: Path, out: Path, assets: 
     preset_like = {"loudness": {"target_lufs": lo.get("target_lufs", -14.0), "true_peak": lo.get("true_peak_db", -1.0),
                                 "compress": True}}
 
-    inputs = ["-ss", f"{seek:.6f}", "-i", str(src.resolve())]
+    # -t bounds the decode to the clip's window. Without it every pass read the source to its end: on a 30-min
+    # upload each audio-only loudness pass took ~5 s and the encode ~5x longer than needed (Phase 11 measurement).
+    window = rk[-1][1] + 1.0
+    inputs = ["-ss", f"{seek:.6f}", "-t", f"{window:.3f}", "-i", str(src.resolve())]
     n_in = 1
     if not has_audio:
         inputs += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
@@ -133,39 +150,75 @@ def render(edl: dict, src: Path, src_info: dict, work: Path, out: Path, assets: 
     def audio(gain):
         return _audio_graph(edl, expr, has_audio, music_input, gain, preset_like, total)
 
+    timings: dict[str, float] = {}
+    clock = time.perf_counter()
+
+    def lap(name):
+        nonlocal clock
+        now = time.perf_counter()
+        timings[name] = round(timings.get(name, 0.0) + now - clock, 3)
+        clock = now
+    passes = 0
     with engine_call(runner):
         gain = 0.0
         if has_audio:  # measured gain (engine approach): audio-only passes until within 0.3 LU
             target = preset_like["loudness"]["target_lufs"]
             best = (99.0, 0.0)
+            trace: list[tuple[float, float]] = []
             for _ in range(5):
                 script = work / "loud.txt"
                 script.write_text(audio(gain).replace("[aout]", ",ebur128=peak=true[m]"), encoding="utf-8")
                 proc = ffmpeg([*inputs, "-vn", "-/filter_complex", script.name, "-map", "[m]", "-f", "null", "-"],
                               cwd=work)
+                passes += 1
                 sm = proc.stderr[proc.stderr.rfind("Summary:"):]
                 m = re.search(r"I:\s+(-?[\d.]+) LUFS", sm)
                 lufs = float(m.group(1)) if m else -99.0
                 if lufs < -70:
                     break
                 best = min(best, (abs(target - lufs), gain))
-                if abs(target - lufs) <= 0.3:
+                trace.append((round(gain, 2), lufs))
+                if abs(target - lufs) <= 0.3 + 1e-6:  # 0.3 itself counts (was missed by float rounding)
                     break
-                gain += target - lufs
+                # Secant step: the compressor/limiter make loudness respond to gain with a slope below 1, so the
+                # plain "add the difference" step keeps undershooting (it used all 5 passes on every benchmark clip).
+                slope = 0.65  # measured first-step response through the compressor on the benchmark set
+                if len(trace) >= 2 and abs(trace[-1][0] - trace[-2][0]) > 0.05:
+                    slope = (trace[-1][1] - trace[-2][1]) / (trace[-1][0] - trace[-2][0])
+                    slope = min(1.5, max(0.25, slope))
+                gain += (target - lufs) / slope
             gain = best[1]
+        lap("loudness")
         script = work / "filter.txt"
         script.write_text(";\n".join(graph) + ";\n" + audio(gain), encoding="utf-8")
         if runner is not None:
             runner.expected_s = total
-        ffmpeg([*inputs, "-/filter_complex", script.name, "-map", "[vout]", "-map", "[aout]",
-                "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-aac_coder", "fast",
-                "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{total:.3f}", str(out.resolve())],
-               cwd=work, timeout=max(900, total * 40))
+        enc = encoders.choose(encoder)
+
+        def encode(name):
+            ffmpeg([*inputs, "-/filter_complex", script.name, "-map", "[vout]", "-map", "[aout]",
+                    *encoders.args(name), "-c:a", "aac", "-aac_coder", "fast",
+                    "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{total:.3f}", str(out.resolve())],
+                   cwd=work, timeout=max(900, total * 40))
+        try:
+            encode(enc)
+        except RuntimeError:  # ffmpeg failed (engine run / ProgressRunner); a cancel is not a RuntimeError
+            if enc != "nvenc":
+                raise
+            enc = "x264"  # GPU session refused (busy driver, session limit): CPU encode instead of failing the job
+            encode(enc)
+        lap("encode")
         qc_preset = {"width": W, "height": H, "fps": fps, "loudness": preset_like["loudness"],
                      "max_duration": None, "captions": {"enabled": bool(n_events)},
                      "qc": {"max_black": 0.5, "max_freeze": 4.0, "max_silence": 1.5}}
         report = qc.check(out, qc_preset, ass if n_events else None)
+        lap("qc")
         erender.thumbnail(out, report["measured"]["duration"], out.with_suffix(".jpg"))
+        lap("thumbnail")
     report["gain_db"] = gain
+    report["encoder"] = enc
+    report["timings"] = {**timings, "loudness_passes": passes}
+    if has_audio:
+        report["timings"]["loudness_trace"] = trace
     report["caption_events"] = n_events
     return report

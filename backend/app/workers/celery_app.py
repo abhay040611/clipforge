@@ -54,3 +54,10 @@ def reap_stuck_jobs_task() -> dict:
     dbs.engine()
     with dbs._factory() as db:
         return reap_stuck(db)
+
+
+@celery_app.task(name="clipforge.make_proxy")
+def make_proxy_task(asset_id: str) -> dict:
+    """Editor proxy after an analysis (render queue). Never fails a user job; logged if it can't be made."""
+    from app.services import jobs
+    return jobs.make_proxy(asset_id)

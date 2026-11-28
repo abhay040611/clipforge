@@ -99,9 +99,28 @@ SHA-256 `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`). Cap
 Arial Black / Nirmala UI (Devanagari); Linux worker images must install `fonts-noto` (Noto Sans Devanagari) and an
 Arial-compatible font (e.g. `fonts-liberation`), or captions fall back to a default font.
 
-## Capacity planning (to be measured in Phase 11)
-Phase 4 measurement on the RTX 3050 6 GB: **2 hours of speech transcribed in 204 s (35× real time)** with process
-memory flat at ~885 MB (models loaded). Render throughput is not measured yet.
+## Capacity planning (measured in Phase 11 on one laptop: RTX 3050 6 GB, 16 CPU threads)
+Benchmarks: `backend/benchmarks/throughput.py` (5 videos, 10 clips), `encoder_quality.py`, `transcribe_ab.py`;
+results in `backend/benchmarks/perf/`. Numbers are for this machine only; measure again on the real servers.
 
-Phase 1 measurement on RTX 3050 6 GB: a 66 s source → transcription (large-v3-turbo, GPU) + 9:16 render + QC in
-~47 s end to end. Multi-hour throughput is not yet measured; no throughput promises until it is.
+| Step | Measured |
+|---|---|
+| Transcription (GPU, large-v3-turbo) | 30-min video in ~51 s (median, ~36× real time); 2 h in 204 s (Phase 4) |
+| Clip render, 9:16, captions, QC (1 at a time) | **4.4 s per clip** on average (baseline before Phase 11: 21.5 s); 3.7 s of output per wall-clock second |
+| Renders in parallel (NVENC) | 2 at once: 4.7 s of output per second (best value); 3 at once: +9% more for +32% latency per clip |
+| Renders in parallel (x264, no GPU) | saturates the CPU at 2 renders (2.8 s of output per second) |
+| Editor proxy | 30-min 1080p source → 540p proxy in 72 s (GPU), 1.2 Mbps; runs in the background after analysis |
+| Failure rate | 0 of 10 benchmark clips in every configuration (11 runs, 110 renders) |
+
+**Recommended per GPU machine:** one `gpu` worker (transcription) and **two `cpu` workers** (renders + proxies) with
+`VIDEO_ENCODER=auto`. Without a GPU: two `cpu` workers per 16 threads.
+
+**Performance settings (Phase 11):**
+| Setting | Default | Meaning |
+|---|---|---|
+| `VIDEO_ENCODER` | `auto` | `auto` = NVENC when the GPU can open a session, else x264; `x264`; `nvenc`. A refused GPU session falls back to x264 for that render |
+| `SOURCE_CACHE_GB` | `0` (off) | worker-local cache of downloaded sources; set e.g. `50` on render workers so each clip of a long video doesn't download the whole source again |
+| `SOURCE_CACHE_TTL_H` | `6` | cached sources unused this long are removed (also bounds how long a deleted user's media can stay on a worker) |
+| `SOURCE_CACHE_DIR` | `work/source-cache` | put it on the worker's local SSD |
+| `TRANSCRIBE_PARALLEL` | `1` | chunks transcribed at once on a GPU; 2 was only ~2% faster on the RTX 3050 (more GPU memory) |
+

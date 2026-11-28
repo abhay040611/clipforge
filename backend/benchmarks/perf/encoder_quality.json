@@ -1,0 +1,462 @@
+{
+ "summary": {
+  "x264 medium crf20 (current)": {
+   "mean_vmaf": 97.77,
+   "min_vmaf": 97.34,
+   "mean_kbps": 2152,
+   "mean_encode_s": 3.6
+  },
+  "x264 veryfast crf20": {
+   "mean_vmaf": 97.27,
+   "min_vmaf": 96.84,
+   "mean_kbps": 1959,
+   "mean_encode_s": 1.93
+  },
+  "nvenc p4 hq cq21": {
+   "mean_vmaf": 98.83,
+   "min_vmaf": 98.63,
+   "mean_kbps": 5903,
+   "mean_encode_s": 3.02
+  },
+  "nvenc p4 hq cq23": {
+   "mean_vmaf": 98.66,
+   "min_vmaf": 98.39,
+   "mean_kbps": 4926,
+   "mean_encode_s": 2.24
+  },
+  "nvenc p4 hq cq23 aq": {
+   "mean_vmaf": 98.59,
+   "min_vmaf": 98.32,
+   "mean_kbps": 5337,
+   "mean_encode_s": 2.54
+  },
+  "nvenc p5 hq cq23": {
+   "mean_vmaf": 98.71,
+   "min_vmaf": 98.48,
+   "mean_kbps": 4969,
+   "mean_encode_s": 3.39
+  },
+  "nvenc p4 hq cq27": {
+   "mean_vmaf": 98.38,
+   "min_vmaf": 98.06,
+   "mean_kbps": 3323,
+   "mean_encode_s": 2.49
+  },
+  "nvenc p4 hq cq29": {
+   "mean_vmaf": 98.13,
+   "min_vmaf": 97.81,
+   "mean_kbps": 2676,
+   "mean_encode_s": 2.23
+  },
+  "nvenc p4 hq cq29 bf3": {
+   "mean_vmaf": 98.13,
+   "min_vmaf": 97.81,
+   "mean_kbps": 2676,
+   "mean_encode_s": 2.22
+  },
+  "nvenc p5 hq cq29 bf3": {
+   "mean_vmaf": 98.18,
+   "min_vmaf": 97.82,
+   "mean_kbps": 2687,
+   "mean_encode_s": 3.36
+  },
+  "nvenc p4 hq cq31": {
+   "mean_vmaf": 97.84,
+   "min_vmaf": 97.5,
+   "mean_kbps": 2118,
+   "mean_encode_s": 2.22
+  },
+  "nvenc p5 hq cq23 aq la (first try)": {
+   "mean_vmaf": 98.66,
+   "min_vmaf": 98.39,
+   "mean_kbps": 5632,
+   "mean_encode_s": 3.54
+  }
+ },
+ "rows": [
+  {
+   "sample": "talk",
+   "encoder": "x264 medium crf20 (current)",
+   "encode_s": 3.58,
+   "fps": 167.6,
+   "kbps": 2035,
+   "vmaf": 97.34
+  },
+  {
+   "sample": "talk",
+   "encoder": "x264 veryfast crf20",
+   "encode_s": 1.89,
+   "fps": 317.4,
+   "kbps": 1818,
+   "vmaf": 96.84
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p4 hq cq21",
+   "encode_s": 2.24,
+   "fps": 267.9,
+   "kbps": 5847,
+   "vmaf": 98.63
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p4 hq cq23",
+   "encode_s": 2.27,
+   "fps": 264.2,
+   "kbps": 4814,
+   "vmaf": 98.39
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p4 hq cq23 aq",
+   "encode_s": 3.42,
+   "fps": 175.6,
+   "kbps": 5458,
+   "vmaf": 98.32
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p5 hq cq23",
+   "encode_s": 3.48,
+   "fps": 172.6,
+   "kbps": 4894,
+   "vmaf": 98.5
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p4 hq cq27",
+   "encode_s": 3.29,
+   "fps": 182.1,
+   "kbps": 3102,
+   "vmaf": 98.06
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p4 hq cq29",
+   "encode_s": 2.23,
+   "fps": 268.9,
+   "kbps": 2460,
+   "vmaf": 97.81
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p4 hq cq29 bf3",
+   "encode_s": 2.21,
+   "fps": 271.5,
+   "kbps": 2460,
+   "vmaf": 97.81
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p5 hq cq29 bf3",
+   "encode_s": 3.34,
+   "fps": 179.9,
+   "kbps": 2475,
+   "vmaf": 97.82
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p4 hq cq31",
+   "encode_s": 2.25,
+   "fps": 267.1,
+   "kbps": 1902,
+   "vmaf": 97.5
+  },
+  {
+   "sample": "talk",
+   "encoder": "nvenc p5 hq cq23 aq la (first try)",
+   "encode_s": 3.56,
+   "fps": 168.5,
+   "kbps": 5766,
+   "vmaf": 98.39
+  },
+  {
+   "sample": "vertical",
+   "encoder": "x264 medium crf20 (current)",
+   "encode_s": 3.33,
+   "fps": 180.0,
+   "kbps": 2512,
+   "vmaf": 98.91
+  },
+  {
+   "sample": "vertical",
+   "encoder": "x264 veryfast crf20",
+   "encode_s": 1.79,
+   "fps": 334.4,
+   "kbps": 2406,
+   "vmaf": 98.41
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p4 hq cq21",
+   "encode_s": 3.26,
+   "fps": 184.3,
+   "kbps": 6141,
+   "vmaf": 99.38
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p4 hq cq23",
+   "encode_s": 2.23,
+   "fps": 269.6,
+   "kbps": 5268,
+   "vmaf": 99.33
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p4 hq cq23 aq",
+   "encode_s": 2.23,
+   "fps": 268.7,
+   "kbps": 4995,
+   "vmaf": 99.31
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p5 hq cq23",
+   "encode_s": 3.33,
+   "fps": 180.2,
+   "kbps": 5240,
+   "vmaf": 99.33
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p4 hq cq27",
+   "encode_s": 2.23,
+   "fps": 269.3,
+   "kbps": 3905,
+   "vmaf": 99.21
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p4 hq cq29",
+   "encode_s": 2.21,
+   "fps": 271.4,
+   "kbps": 3313,
+   "vmaf": 99.02
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p4 hq cq29 bf3",
+   "encode_s": 2.25,
+   "fps": 266.6,
+   "kbps": 3313,
+   "vmaf": 99.02
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p5 hq cq29 bf3",
+   "encode_s": 3.38,
+   "fps": 177.5,
+   "kbps": 3306,
+   "vmaf": 99.01
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p4 hq cq31",
+   "encode_s": 2.22,
+   "fps": 270.2,
+   "kbps": 2801,
+   "vmaf": 98.7
+  },
+  {
+   "sample": "vertical",
+   "encoder": "nvenc p5 hq cq23 aq la (first try)",
+   "encode_s": 3.52,
+   "fps": 170.6,
+   "kbps": 5321,
+   "vmaf": 99.33
+  },
+  {
+   "sample": "game60",
+   "encoder": "x264 medium crf20 (current)",
+   "encode_s": 3.79,
+   "fps": 158.5,
+   "kbps": 2005,
+   "vmaf": 97.42
+  },
+  {
+   "sample": "game60",
+   "encoder": "x264 veryfast crf20",
+   "encode_s": 2.01,
+   "fps": 298.8,
+   "kbps": 1785,
+   "vmaf": 96.94
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p4 hq cq21",
+   "encode_s": 3.29,
+   "fps": 182.6,
+   "kbps": 5754,
+   "vmaf": 98.68
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p4 hq cq23",
+   "encode_s": 2.25,
+   "fps": 267.0,
+   "kbps": 4746,
+   "vmaf": 98.5
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p4 hq cq23 aq",
+   "encode_s": 2.25,
+   "fps": 266.9,
+   "kbps": 5418,
+   "vmaf": 98.39
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p5 hq cq23",
+   "encode_s": 3.37,
+   "fps": 177.9,
+   "kbps": 4811,
+   "vmaf": 98.54
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p4 hq cq27",
+   "encode_s": 2.23,
+   "fps": 269.0,
+   "kbps": 3094,
+   "vmaf": 98.15
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p4 hq cq29",
+   "encode_s": 2.23,
+   "fps": 269.6,
+   "kbps": 2442,
+   "vmaf": 97.83
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p4 hq cq29 bf3",
+   "encode_s": 2.22,
+   "fps": 270.5,
+   "kbps": 2442,
+   "vmaf": 97.83
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p5 hq cq29 bf3",
+   "encode_s": 3.38,
+   "fps": 177.3,
+   "kbps": 2466,
+   "vmaf": 98.02
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p4 hq cq31",
+   "encode_s": 2.19,
+   "fps": 273.8,
+   "kbps": 1855,
+   "vmaf": 97.62
+  },
+  {
+   "sample": "game60",
+   "encoder": "nvenc p5 hq cq23 aq la (first try)",
+   "encode_s": 3.53,
+   "fps": 169.8,
+   "kbps": 5701,
+   "vmaf": 98.47
+  },
+  {
+   "sample": "long",
+   "encoder": "x264 medium crf20 (current)",
+   "encode_s": 3.72,
+   "fps": 161.2,
+   "kbps": 2057,
+   "vmaf": 97.42
+  },
+  {
+   "sample": "long",
+   "encoder": "x264 veryfast crf20",
+   "encode_s": 2.03,
+   "fps": 294.9,
+   "kbps": 1827,
+   "vmaf": 96.88
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p4 hq cq21",
+   "encode_s": 3.28,
+   "fps": 182.9,
+   "kbps": 5870,
+   "vmaf": 98.64
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p4 hq cq23",
+   "encode_s": 2.22,
+   "fps": 270.6,
+   "kbps": 4878,
+   "vmaf": 98.44
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p4 hq cq23 aq",
+   "encode_s": 2.26,
+   "fps": 266.0,
+   "kbps": 5476,
+   "vmaf": 98.36
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p5 hq cq23",
+   "encode_s": 3.37,
+   "fps": 178.1,
+   "kbps": 4930,
+   "vmaf": 98.48
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p4 hq cq27",
+   "encode_s": 2.22,
+   "fps": 270.5,
+   "kbps": 3191,
+   "vmaf": 98.1
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p4 hq cq29",
+   "encode_s": 2.23,
+   "fps": 269.3,
+   "kbps": 2487,
+   "vmaf": 97.88
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p4 hq cq29 bf3",
+   "encode_s": 2.21,
+   "fps": 271.9,
+   "kbps": 2487,
+   "vmaf": 97.88
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p5 hq cq29 bf3",
+   "encode_s": 3.35,
+   "fps": 179.0,
+   "kbps": 2502,
+   "vmaf": 97.88
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p4 hq cq31",
+   "encode_s": 2.22,
+   "fps": 270.7,
+   "kbps": 1914,
+   "vmaf": 97.53
+  },
+  {
+   "sample": "long",
+   "encoder": "nvenc p5 hq cq23 aq la (first try)",
+   "encode_s": 3.56,
+   "fps": 168.6,
+   "kbps": 5739,
+   "vmaf": 98.43
+  }
+ ]
+}

@@ -4,6 +4,55 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 11 — 2026-11-28 (branch `saas/phase-11-performance`)
+
+Machine: one laptop, RTX 3050 6 GB Laptop GPU, 16 CPU threads, local storage. **Before** = the Phase 10 commit run in
+a separate worktree with the same harness; **after** = this branch. Benchmark set: 5 real videos (66 s talking, 40 s
+60 fps gameplay, 66 s vertical, 261 s, 30 min 1080p); top moments per video → 10 clips at 9:16 with captions and QC.
+The gameplay video has no speech, so it yields no moments (correct behaviour, 0 clips).
+
+**Where the time went (found by timing each stage, not guessed):**
+1. The source input had a start but no length: after a clip's last segment ffmpeg kept decoding the rest of the file.
+   On the 30-min upload each audio-only loudness pass took ~5 s and the encode ~5× longer than needed.
+2. The blurred-background layout blurred a full 1080×1920 frame (25 px box blur): ~70% of the video filter time.
+   Now blurred at quarter size (looks the same: SSIM 0.998 against the old frames).
+3. Loudness used all 5 passes on every clip (gain step ignored the compressor's slope; a 0.3 LU tolerance was missed
+   by float rounding). Now a secant step: **2 passes on every clip**, same −14 LUFS target, QC unchanged.
+4. Encoding: NVENC p4/hq/cq31 matches x264 medium/crf20 in size and quality (VMAF) and frees the CPU.
+5. Face sampling started one ffmpeg per segment; each seek decodes from the previous keyframe (8 s apart): one pass per
+   group of nearby segments now (3.2 s → 0.8 s decode on a 10-segment clip).
+
+| # | Measurement | Before | After |
+|---|---|---|---|
+| 1 | **Render wall time, 10 clips, one at a time** (`throughput.py`) | 196.9 s | **44.2 s (4.5× faster)** |
+| | Mean time per clip (EDL + face tracking + render + QC) | 21.5 s | **4.4 s** |
+| | Slowest clip (from the 30-min source), whole clip | 57.4 s | 5.8 s |
+| | Face tracking per clip (mean) | 1.49 s | 0.80 s |
+| | Two renders at once (one GPU) | — | 34.7 s for all 10 (4.7 s of output per second) |
+| | Failure rate (exception or QC FAIL) | 0/10 | **0/10** in every configuration: 11 runs, 110 renders |
+| 2 | Output equivalence, every clip, before vs after | — | durations identical to the frame; SSIM ≥ 0.994; loudness −14.0…−14.3 LUFS; sizes within ±5% |
+| 3 | Encoder quality (`encoder_quality.py`, 4 samples, VMAF vs lossless reference) | x264 medium crf20: 2,152 kbps, VMAF 97.77 (worst 97.34), 3.6 s | NVENC p4 hq cq31: 2,118 kbps, **VMAF 97.84** (worst 97.50), **2.2 s** |
+| | (first NVENC settings tried: p5 + lookahead: slower than x264 and no better; rejected by the measurement) | | |
+| 4 | Render concurrency (NVENC / x264, 10 clips) | — | 1: 66.8 / 69.7 s · 2: 46.4 / 59.0 s · 3: 42.1 / 59.6 s → x264 saturates the CPU at 2; **recommend 2 render workers per GPU** |
+| 5 | Transcription, 30-min video (`transcribe_ab.py`, medians of 3 alternating runs, identical words) | 55.6 s | **50.7 s** with the next chunk decoded ahead; 2 chunks in parallel 49.6 s (≈2% more, more GPU memory → off by default) |
+| 6 | Face framing on the moving-face clip (`framing_bench.py`) | tracked 100%, centre crop 34.4% | tracked **100%**, centre crop 34.4% (unchanged) |
+| 7 | Editor proxy | editor streamed the original (30-min source: 2.6 GB) | 540p proxy, keyframe every 0.5 s, 1.2 Mbps (30 min → 278 MB, made in 72 s on the GPU) |
+| | Proxy inside the analysis (first design) | | rejected by measurement: transcription 49.6 → 70.5 s, analysis 82 s. Now a background task after analysis |
+| 8 | Source cache (render workers, opt-in) | each clip job downloaded the whole source (2.6 GB for the 30-min video) | analysis + proxy + 2 edits → **1 download** (test) |
+| 9 | Performance tests (`test_performance.py`, 9) | | **PASS 9/9** |
+| | quarter-size blur ≈ engine blur (SSIM > 0.97); NVENC render passes QC like x264 (duration ±1 frame, SSIM > 0.95); a refused GPU encode falls back to x264 and passes QC; loudness ≤ 3 passes within 0.3 LU; sequential / prefetched / parallel transcription give identical words; proxy size, never upscaled, keyframes ≤ 0.5 s; cache hit/miss, LRU cap, TTL, no half-written files; jobs reuse the cached source, editor gets the proxy (owner only), project delete removes it | | pass |
+| | **Bug found and fixed:** deleting a project (and so an account) with an export failed with a 500: a cascade and a SET NULL reached the same export row. Regression test fails on the old code, passes now | | pass |
+| 10 | Backend suite | | **PASS 194/194** (7.4 min) |
+| 11 | Browser suite (editor now asserts it streams the proxy) | | **PASS 8/8** |
+| 12 | Web build, tsc, lint; EDL unit tests; engine tests | | clean; 9/9; 16/16 |
+
+**Not measured:** real cloud storage latency (the source cache's benefit grows with it), real servers, more than one
+GPU, the proxy's effect on browser seeking (smaller file and denser keyframes; not timed in a browser), the SaaS
+`render` job kind (it still uses the engine's renderer, which has the same unbounded decode; the engine is left
+unchanged on purpose).
+
+---
+
 ## Phase 10 — 2026-11-28 (branch `saas/phase-10-security`)
 
 | # | Test | Result |

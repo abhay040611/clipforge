@@ -44,7 +44,7 @@ export default function Editor() {
   const sync = (h: History) => { setCanUndo(h.canUndo); setCanRedo(h.canRedo); return h.present; };
 
   const loadSource = useCallback((assetId: string) => {
-    Promise.all([api<Asset>(`/assets/${assetId}`), api<{ url: string }>(`/assets/${assetId}/download`)]).then(([a, d]) => {
+    Promise.all([api<Asset>(`/assets/${assetId}`), api<{ url: string; proxy: boolean }>(`/assets/${assetId}/preview`)]).then(([a, d]) => {
       setSrcInfo({ w: a.width || 1920, h: a.height || 1080 });
       setSrc(d.url);
     });

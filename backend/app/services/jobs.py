@@ -194,13 +194,21 @@ def _scratch(job_id) -> Path:
 
 
 def _download_source(asset: MediaAsset, dest_dir: Path) -> Path:
+    """The source on local disk: from the worker's source cache when enabled (read-only use), else into dest_dir."""
     from botocore.exceptions import BotoCoreError, ClientError
-    ext = Path(asset.storage_key).suffix
-    dest = dest_dir / f"source{ext}"
-    try:
-        storage.s3().download_file(storage.bucket(), asset.storage_key, str(dest))  # streamed to disk
-    except (BotoCoreError, ClientError) as e:
-        raise Transient(f"download failed: {e.__class__.__name__}") from e
+
+    def download(dest: Path) -> None:
+        try:
+            storage.s3().download_file(storage.bucket(), asset.storage_key, str(dest))  # streamed to disk
+        except (BotoCoreError, ClientError) as e:
+            raise Transient(f"download failed: {e.__class__.__name__}") from e
+    if get_settings().source_cache_gb > 0:
+        from app.services import source_cache
+        path, hit = source_cache.get(asset.storage_key, download)
+        log.info("source %s: cache %s", asset.id, "hit" if hit else "miss")
+        return path
+    dest = dest_dir / f"source{Path(asset.storage_key).suffix}"
+    download(dest)
     return dest
 
 
@@ -294,6 +302,9 @@ def run_job(job_id: str) -> str:
         if retry_later:
             enqueue(job, countdown=min(300, 15 * 2 ** job.attempts))
         chain = (job.params or {}).get("auto_moments") if status == "succeeded" and job.kind == "analyze" else None
+        proxy_for = job.source_asset_id if status == "succeeded" and job.kind == "analyze" else None
+    if proxy_for:
+        enqueue_proxy(proxy_for)  # editor proxy in the background: analysis (and the moments chain) never wait for it
     if chain:
         _chain_moments(job_id, chain)
     return status
@@ -320,6 +331,48 @@ def _chain_moments(job_id: str, chain: dict) -> None:
 def _runner(ctx: Context):
     from app.pipeline.runner import ProgressRunner
     return ProgressRunner(ctx.cancelled, lambda f: ctx.report(f))
+
+
+def make_proxy(asset_id) -> dict:
+    """Editor proxy for a source (background worker task after analysis; see app/pipeline/proxy.py).
+    Idempotent; never raises: a missing proxy only means the editor streams the original. No credits charged."""
+    from app.pipeline import proxy
+    with dbs._factory() as db:
+        asset = db.get(MediaAsset, asset_id)
+        if not asset or asset.upload_status != "validated" or (asset.probe or {}).get("proxy", {}).get("key"):
+            return {"status": "skipped"}
+        pr, key0 = dict(asset.probe or {}), asset.storage_key
+        db.expunge(asset)
+    if not pr.get("width"):
+        return {"status": "skipped"}
+    scratch = _scratch(f"proxy-{uuid.uuid4().hex[:12]}")
+    try:
+        src = _download_source(asset, scratch)
+        info = proxy.make(src, scratch / "proxy.mp4", pr["width"], pr["height"], pr.get("fps") or 30)
+        key = storage.new_key(asset.owner_id, "proxy", ".mp4")
+        _upload(scratch / "proxy.mp4", key, "video/mp4")
+        with dbs._factory() as db:
+            a = db.scalar(select(MediaAsset).where(MediaAsset.id == asset_id).with_for_update())
+            if not a or a.storage_key != key0:  # deleted meanwhile: don't leave an orphan behind
+                storage.delete_prefix(key)
+                return {"status": "skipped"}
+            a.probe = {**(a.probe or {}), "proxy": {**info, "key": key}}
+            db.commit()
+        log.info("asset %s: editor proxy %sx%s, %.0f MB in %.0f s (%s)", asset_id, info["width"], info["height"],
+                 info["bytes"] / 1e6, info["seconds"], info["mode"])
+        return {"status": "ok", **info}
+    except Exception as e:  # noqa: BLE001
+        log.warning("asset %s: no editor proxy (%s: %s)", asset_id, e.__class__.__name__, str(e)[:200])
+        return {"status": "failed", "error": e.__class__.__name__}
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def enqueue_proxy(asset_id) -> None:
+    if get_settings().queue_mode != "celery":
+        return  # tests (manual mode) call make_proxy themselves
+    from app.workers.celery_app import celery_app
+    celery_app.send_task("clipforge.make_proxy", args=[str(asset_id)], queue="cpu")
 
 
 def _analyze(job: Job, asset: MediaAsset, scratch: Path) -> tuple[dict, int]:

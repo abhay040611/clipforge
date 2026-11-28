@@ -44,6 +44,9 @@ certification is claimed.**_
 | Download names | Titles from users/transcripts are stripped of path parts, quotes and control characters before becoming file names | `test_safe_download_name` |
 | Web headers | CSP (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, only Razorpay/storage origins allowed), Permissions-Policy, nosniff, DENY framing | browser `security.spec.ts` |
 | Dependencies | `pip-audit` (backend lock file) and `npm audit` (web): no known vulnerabilities on 2026-11-28 | run before each release |
+| Worker source cache (Phase 11, off by default) | Keyed by the server-generated storage key (can't serve the wrong video); atomic rename (no half files); size cap + removal after 6 h unused, so a deleted account's media doesn't stay on workers | `test_source_cache_hit_miss_eviction_and_ttl` |
+| Editor proxy | Stored under the owner's `users/<id>/` prefix (removed with the account); removed with its project; served only to the owner (others 404), short-lived presigned URL | `test_jobs_reuse_cached_source_and_editor_gets_the_proxy` |
+| Deleting projects/accounts with exports | Exports are removed first (a project delete used to hit the same export twice and fail with a 500, which blocked account deletion for anyone with an export) | `test_account_with_clips_and_exports_can_be_deleted` |
 | Secrets | Only from environment / git-ignored `infra/.env`; commits scanned for secret values before each phase commit | manual check per commit |
 
 ## Known limitations / open items

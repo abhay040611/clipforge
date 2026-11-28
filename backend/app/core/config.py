@@ -62,7 +62,12 @@ class Settings(BaseSettings):
     worker_scratch: str = str(REPO_ROOT / "work" / "saas")  # per-job temp dirs, deleted after each job
     whisper_model: str = "auto"        # auto = large-v3-turbo on GPU, small on CPU
     transcribe_chunk_s: float = 600.0
+    transcribe_parallel: int = 1      # chunks transcribed at once on a GPU (measured: 2 = only ~2% faster here)
     max_clips_per_job: int = 20
+    video_encoder: str = "auto"       # auto (NVENC when the GPU can open a session, else x264) | x264 | nvenc
+    source_cache_gb: float = 0.0      # worker-local cache of downloaded sources (0 = off)
+    source_cache_ttl_h: float = 6.0   # cached sources unused this long are removed
+    source_cache_dir: str = str(REPO_ROOT / "work" / "source-cache")
     free_signup_credits: int = 30      # granted once, on email verification
 
     # --- AI moment detection ("none" = heuristic only; anthropic needs ANTHROPIC_API_KEY in the environment)

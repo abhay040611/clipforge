@@ -118,8 +118,12 @@ def get_project(project_id: uuid.UUID, user: User = Depends(current_user), db: D
 def delete_project(project_id: uuid.UUID, request: Request, user: User = Depends(current_user),
                    db: DB = Depends(get_db)):
     p = own_project(db, user, project_id)
+    from app.services.editing import delete_exports_of_projects
+    delete_exports_of_projects(db, [p.id])
     for a in db.scalars(select(MediaAsset).where(MediaAsset.project_id == p.id)):
         storage.delete(a.storage_key)
+        if px := (a.probe or {}).get("proxy", {}).get("key"):
+            storage.delete(px)  # the editor proxy goes with its source
         db.delete(a)
     db.delete(p)
     audit(db, "project.deleted", user.id, "project", p.id, client_ip(request))
@@ -349,3 +353,16 @@ def download_asset(asset_id: uuid.UUID, user: User = Depends(current_user), db: 
         raise HTTPException(409, "Asset is not available.")
     return {"url": storage.presign_get(a.storage_key, a.original_filename), "expires_in": get_settings().presign_ttl_s,
             "generated_at": now().isoformat()}
+
+
+@router.get("/assets/{asset_id}/preview")
+def preview_asset(asset_id: uuid.UUID, user: User = Depends(current_user), db: DB = Depends(get_db)):
+    """For in-browser playback (the editor): the small proxy when one exists, else the original."""
+    a = own_asset(db, user, asset_id)
+    if a.upload_status != "validated":
+        raise HTTPException(409, "Asset is not available.")
+    px = (a.probe or {}).get("proxy") or {}
+    if px.get("key"):
+        return {"url": storage.presign_get(px["key"]), "proxy": True, "width": px["width"], "height": px["height"],
+                "expires_in": get_settings().presign_ttl_s}
+    return {"url": storage.presign_get(a.storage_key), "proxy": False, "expires_in": get_settings().presign_ttl_s}

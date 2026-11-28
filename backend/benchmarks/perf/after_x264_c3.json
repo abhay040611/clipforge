@@ -1,0 +1,413 @@
+{
+ "summary": {
+  "label": "after_x264_c3",
+  "encoder": "x264",
+  "concurrency": 3,
+  "clips": 10,
+  "failed": 0,
+  "failure_rate": 0.0,
+  "render_wall_s": 59.6,
+  "output_s": 163.0,
+  "output_s_per_wall_s": 2.735,
+  "mean_clip_total_s": 16.68,
+  "stage_share": {
+   "edl_s": 0.0,
+   "faces_s": 0.264,
+   "render_s": 0.736
+  }
+ },
+ "videos": [
+  {
+   "video": "talk",
+   "about": "66 s 1080p30 talking",
+   "duration_s": 65.0,
+   "fps": 30.0,
+   "size": "1920x1080",
+   "analysis_cached": true,
+   "model_load_s": 5.96,
+   "transcribe_s": 3.02,
+   "silences_s": 0.1,
+   "moments_s": 0.01,
+   "moments_found": 2,
+   "transcribe_rtf": 21.5
+  },
+  {
+   "video": "game",
+   "about": "40 s 1080p60 gameplay",
+   "duration_s": 40.0,
+   "fps": 60.0,
+   "size": "1920x1080",
+   "analysis_cached": true,
+   "model_load_s": 0.39,
+   "transcribe_s": 0.22,
+   "silences_s": 0.06,
+   "moments_s": 0.0,
+   "moments_found": 0,
+   "transcribe_rtf": 181.8
+  },
+  {
+   "video": "vertical",
+   "about": "66 s 1080x1920 vertical",
+   "duration_s": 65.0,
+   "fps": 30.0,
+   "size": "1080x1920",
+   "analysis_cached": true,
+   "model_load_s": 0.4,
+   "transcribe_s": 1.79,
+   "silences_s": 0.07,
+   "moments_s": 0.01,
+   "moments_found": 2,
+   "transcribe_rtf": 36.3
+  },
+  {
+   "video": "long",
+   "about": "261 s 1080p30",
+   "duration_s": 259.9,
+   "fps": 30.0,
+   "size": "1920x1080",
+   "analysis_cached": true,
+   "model_load_s": 0.38,
+   "transcribe_s": 7.12,
+   "silences_s": 0.14,
+   "moments_s": 0.15,
+   "moments_found": 8,
+   "transcribe_rtf": 36.5
+  },
+  {
+   "video": "hour_half",
+   "about": "30 min 1080p30",
+   "duration_s": 1819.0,
+   "fps": 30.0,
+   "size": "1920x1080",
+   "analysis_cached": true,
+   "model_load_s": 0.4,
+   "transcribe_s": 52.51,
+   "silences_s": 4.89,
+   "moments_s": 1.2,
+   "moments_found": 8,
+   "transcribe_rtf": 34.6
+  }
+ ],
+ "clips": [
+  {
+   "video": "talk",
+   "clip": 0,
+   "start": 0.0,
+   "end": 37.0,
+   "ok": true,
+   "output_s": 19.63,
+   "edl_s": 0.003,
+   "faces_s": 4.38,
+   "render_s": 16.34,
+   "total_s": 20.73,
+   "render": {
+    "loudness": 0.912,
+    "encode": 13.459,
+    "qc": 1.586,
+    "thumbnail": 0.383,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.6
+     ],
+     [
+      4.0,
+      -14.3
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 6136752,
+   "qc_failed": []
+  },
+  {
+   "video": "talk",
+   "clip": 1,
+   "start": 39.38,
+   "end": 61.2,
+   "ok": true,
+   "output_s": 13.57,
+   "edl_s": 0.004,
+   "faces_s": 3.73,
+   "render_s": 14.03,
+   "total_s": 17.76,
+   "render": {
+    "loudness": 0.868,
+    "encode": 10.558,
+    "qc": 1.901,
+    "thumbnail": 0.697,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.1
+     ],
+     [
+      3.23,
+      -14.0
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 4173026,
+   "qc_failed": []
+  },
+  {
+   "video": "vertical",
+   "clip": 0,
+   "start": 0.0,
+   "end": 37.0,
+   "ok": true,
+   "output_s": 19.63,
+   "edl_s": 0.005,
+   "faces_s": 4.1,
+   "render_s": 14.44,
+   "total_s": 18.54,
+   "render": {
+    "loudness": 0.976,
+    "encode": 10.638,
+    "qc": 2.135,
+    "thumbnail": 0.684,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.6
+     ],
+     [
+      4.0,
+      -14.3
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 7230804,
+   "qc_failed": []
+  },
+  {
+   "video": "vertical",
+   "clip": 1,
+   "start": 39.38,
+   "end": 61.2,
+   "ok": true,
+   "output_s": 13.57,
+   "edl_s": 0.004,
+   "faces_s": 2.71,
+   "render_s": 9.06,
+   "total_s": 11.78,
+   "render": {
+    "loudness": 1.209,
+    "encode": 4.791,
+    "qc": 2.216,
+    "thumbnail": 0.843,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.1
+     ],
+     [
+      3.23,
+      -14.0
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 5047105,
+   "qc_failed": []
+  },
+  {
+   "video": "long",
+   "clip": 0,
+   "start": 0.0,
+   "end": 37.0,
+   "ok": true,
+   "output_s": 19.63,
+   "edl_s": 0.003,
+   "faces_s": 3.76,
+   "render_s": 14.72,
+   "total_s": 18.49,
+   "render": {
+    "loudness": 2.036,
+    "encode": 11.044,
+    "qc": 1.234,
+    "thumbnail": 0.407,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.6
+     ],
+     [
+      4.0,
+      -14.3
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 6139935,
+   "qc_failed": []
+  },
+  {
+   "video": "long",
+   "clip": 1,
+   "start": 64.7,
+   "end": 85.74,
+   "ok": true,
+   "output_s": 11.43,
+   "edl_s": 0.003,
+   "faces_s": 3.19,
+   "render_s": 11.61,
+   "total_s": 14.8,
+   "render": {
+    "loudness": 1.259,
+    "encode": 8.404,
+    "qc": 1.724,
+    "thumbnail": 0.219,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.4
+     ],
+     [
+      3.69,
+      -14.2
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 3517115,
+   "qc_failed": []
+  },
+  {
+   "video": "long",
+   "clip": 2,
+   "start": 159.06,
+   "end": 180.72,
+   "ok": true,
+   "output_s": 13.3,
+   "edl_s": 0.006,
+   "faces_s": 5.29,
+   "render_s": 8.32,
+   "total_s": 13.61,
+   "render": {
+    "loudness": 0.99,
+    "encode": 6.355,
+    "qc": 0.706,
+    "thumbnail": 0.251,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.1
+     ],
+     [
+      3.23,
+      -14.0
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 4061722,
+   "qc_failed": []
+  },
+  {
+   "video": "hour_half",
+   "clip": 0,
+   "start": 0.0,
+   "end": 37.0,
+   "ok": true,
+   "output_s": 19.63,
+   "edl_s": 0.003,
+   "faces_s": 4.31,
+   "render_s": 14.03,
+   "total_s": 18.34,
+   "render": {
+    "loudness": 2.477,
+    "encode": 10.003,
+    "qc": 1.195,
+    "thumbnail": 0.346,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.6
+     ],
+     [
+      4.0,
+      -14.3
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 6316984,
+   "qc_failed": []
+  },
+  {
+   "video": "hour_half",
+   "clip": 1,
+   "start": 679.06,
+   "end": 704.97,
+   "ok": true,
+   "output_s": 16.47,
+   "edl_s": 0.004,
+   "faces_s": 4.97,
+   "render_s": 11.6,
+   "total_s": 16.57,
+   "render": {
+    "loudness": 0.915,
+    "encode": 9.343,
+    "qc": 1.096,
+    "thumbnail": 0.238,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.1
+     ],
+     [
+      3.23,
+      -14.0
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 5323989,
+   "qc_failed": []
+  },
+  {
+   "video": "hour_half",
+   "clip": 2,
+   "start": 1176.53,
+   "end": 1206.38,
+   "ok": true,
+   "output_s": 16.13,
+   "edl_s": 0.007,
+   "faces_s": 7.59,
+   "render_s": 8.56,
+   "total_s": 16.16,
+   "render": {
+    "loudness": 2.196,
+    "encode": 5.377,
+    "qc": 0.742,
+    "thumbnail": 0.245,
+    "loudness_passes": 2,
+    "loudness_trace": [
+     [
+      0.0,
+      -16.6
+     ],
+     [
+      4.0,
+      -14.3
+     ]
+    ]
+   },
+   "encoder": "x264",
+   "bytes": 5107098,
+   "qc_failed": []
+  }
+ ]
+}

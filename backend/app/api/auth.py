@@ -309,6 +309,8 @@ def delete_account(body: DeleteIn, request: Request, response: Response, sess: S
     if has_money_history:
         # Billing/credit records must be kept: anonymise the account and remove all content
         from app.db.models import MediaAsset, OAuthAccount, Project
+        from app.services.editing import delete_exports_of_projects
+        delete_exports_of_projects(db, select(Project.id).where(Project.owner_id == user.id))
         db.query(Project).filter(Project.owner_id == user.id).delete()
         db.query(MediaAsset).filter(MediaAsset.owner_id == user.id).delete()
         db.query(OAuthAccount).filter(OAuthAccount.user_id == user.id).delete()
@@ -317,6 +319,9 @@ def delete_account(body: DeleteIn, request: Request, response: Response, sess: S
         user.password_hash, user.display_name = None, None
         user.status, user.deleted_at = "deleted", now()
     else:
+        from app.db.models import Project
+        from app.services.editing import delete_exports_of_projects
+        delete_exports_of_projects(db, select(Project.id).where(Project.owner_id == user.id))
         db.flush()
         db.delete(user)
     db.commit()

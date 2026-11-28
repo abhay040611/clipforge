@@ -148,3 +148,11 @@ def run_edit(job: Job, asset: MediaAsset, scratch: Path) -> tuple[dict, int]:
     res = _render_and_store(job, src, src_info, edl, version, scratch, ctx)
     return ({**res, "clip_id": str(clip_id), "version": 1, "edit_notes": notes, "framing": fr["stats"]},
             credits.cost_for_seconds(res["duration_s"]))
+
+
+def delete_exports_of_projects(db, project_ids) -> int:
+    """Exports must go before their projects: a project delete reaches the same export row twice (cascade through
+    clips -> versions, and SET NULL through jobs), which Postgres refuses. Called by project and account deletion."""
+    from sqlalchemy import delete
+    versions = select(ClipVersion.id).join(Clip, Clip.id == ClipVersion.clip_id).where(Clip.project_id.in_(project_ids))
+    return db.execute(delete(Export).where(Export.clip_version_id.in_(versions))).rowcount

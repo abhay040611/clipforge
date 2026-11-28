@@ -58,6 +58,28 @@ def _frames(src: Path, a: float, b: float, fps: float, sw: int, sh: int):
         p.wait()
 
 
+def _segment_frames(src: Path, segments: list[dict], fps: float, sw: int, sh: int, max_gap_s: float = 10.0):
+    """(segment index, time within the segment, frame) on a 4-fps grid.
+
+    One ffmpeg pass per group of nearby segments instead of one per segment: every seek decodes from the previous
+    keyframe (8 s apart in common uploads), so per-segment passes spent ~3x longer decoding (Phase 11 measurement).
+    Segments further apart than `max_gap_s` get their own pass, so a long jump is never decoded through."""
+    groups: list[list[int]] = []
+    for i, s in enumerate(segments):
+        if groups and s["src_in"] - segments[groups[-1][-1]]["src_out"] <= max_gap_s:
+            groups[-1].append(i)
+        else:
+            groups.append([i])
+    for g in groups:
+        a, b = segments[g[0]]["src_in"], segments[g[-1]]["src_out"]
+        for rel, img in _frames(src, a, b, fps, sw, sh):
+            t = a + rel
+            for i in g:
+                if segments[i]["src_in"] <= t < segments[i]["src_out"]:
+                    yield i, t - segments[i]["src_in"], img
+                    break
+
+
 def detect(src: Path, src_w: int, src_h: int, segments: list[dict], fps: float = 4.0,
            check=None) -> list[list[Face]]:
     """Per sample (output timeline order): the faces found."""
@@ -66,32 +88,34 @@ def detect(src: Path, src_w: int, src_h: int, segments: list[dict], fps: float =
     sh = int(round(sw * src_h / src_w / 2)) * 2
     det = _detector(sw, sh)
     out: list[list[Face]] = []
-    offset = 0.0
-    prev_gray = None
+    offsets, acc = [], 0.0
     for seg in segments:
-        a, b = seg["src_in"], seg["src_out"]
-        for rel, img in _frames(src, a, b, fps, sw, sh):
-            if check:
-                check()
-            _, faces = det.detect(img)
-            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-            found = []
-            for f in (faces if faces is not None else []):
-                x, y, w, h = (float(v) for v in f[:4])
-                mx, my = (f[10] + f[12]) / 2, (f[11] + f[13]) / 2  # mouth corners
-                motion = 0.0
-                if prev_gray is not None:
-                    r = max(4, int(w * 0.25))
-                    x0, x1 = max(0, int(mx - r)), min(sw, int(mx + r))
-                    y0, y1 = max(0, int(my - r)), min(sh, int(my + r))
-                    if x1 > x0 and y1 > y0:
-                        motion = float(np.mean(cv2.absdiff(gray[y0:y1, x0:x1], prev_gray[y0:y1, x0:x1])))
-                found.append(Face(offset + rel, (x / sw, y / sh, w / sw, h / sh), (mx / sw, my / sh),
-                                  float(f[-1]), motion))
-            prev_gray = gray
-            out.append(found)
-        offset += b - a
-        prev_gray = None  # a cut: motion across a cut is meaningless
+        offsets.append(acc)
+        acc += seg["src_out"] - seg["src_in"]
+    prev_gray, current = None, -1
+    for si, rel, img in _segment_frames(src, segments, fps, sw, sh):
+        if si != current:
+            current, offset = si, offsets[si]
+            prev_gray = None  # a cut: motion across a cut is meaningless
+        if check:
+            check()
+        _, faces = det.detect(img)
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        found = []
+        for f in (faces if faces is not None else []):
+            x, y, w, h = (float(v) for v in f[:4])
+            mx, my = (f[10] + f[12]) / 2, (f[11] + f[13]) / 2  # mouth corners
+            motion = 0.0
+            if prev_gray is not None:
+                r = max(4, int(w * 0.25))
+                x0, x1 = max(0, int(mx - r)), min(sw, int(mx + r))
+                y0, y1 = max(0, int(my - r)), min(sh, int(my + r))
+                if x1 > x0 and y1 > y0:
+                    motion = float(np.mean(cv2.absdiff(gray[y0:y1, x0:x1], prev_gray[y0:y1, x0:x1])))
+            found.append(Face(offset + rel, (x / sw, y / sh, w / sw, h / sh), (mx / sw, my / sh),
+                              float(f[-1]), motion))
+        prev_gray = gray
+        out.append(found)
     return out
 
 

@@ -16,6 +16,8 @@ test("edit a clip by hand and export exactly what the EDL says", async ({ page }
   await page.getByTestId("open-editor").click();
   await expect(page.getByTestId("editor")).toBeVisible();
   await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
+  // the preview streams the small editor proxy (made in the background after analysis), not the original upload
+  await expect(page.locator("video").first()).toHaveAttribute("src", /\/proxy\//);
   const original = await lengthOf(page);
 
   // preview plays through the cut list

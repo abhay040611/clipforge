@@ -2,7 +2,7 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-28 · branch `saas/phase-10-security` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-28 · branch `saas/phase-11-performance` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -16,11 +16,20 @@ _Updated 2026-11-28 · branch `saas/phase-10-security` · baseline tag `baseline
 | 8. Video editor | **Done** | `web/src/app/(app)/clips/[id]/edit`, `web/src/lib/edl.ts`; browser 4/4, unit 9/9 |
 | 9. Subscriptions & payments | **Done** (provider calls untested without keys) | `backend/app/billing/`, `web/src/app/(app)/billing`, 12/12 billing tests |
 | 10. Security hardening + admin | **Done** (no external pen test) | `backend/tests/test_security.py` (12), `backend/app/api/admin_ops.py`, `web/src/app/(app)/admin`, `SECURITY.md`; browser 8/8 |
-| 11–12 | Not started | see `ROADMAP.md` |
+| 11. Performance | **Done** (one machine measured) | `backend/benchmarks/throughput.py` + `perf/`, renders 4.5× faster, 0/110 failures, `TEST_REPORT.md` |
+| 12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 11:** benchmark harness on 5 real videos with a before/after against the Phase 10 commit;
+clip renders 4.5× faster (21.5 s → 4.4 s per clip, 0 failures in 110 renders, outputs equivalent): bounded source
+decode, quarter-size background blur, 2-pass loudness, NVENC encode chosen by VMAF (auto, x264 fallback), one decode
+pass for face sampling; transcription 9% faster (next chunk decoded ahead; parallel chunks measured and left off);
+editor proxy (540p, background task after analysis); opt-in worker source cache; recommended 2 render workers per
+GPU. Bug fixed: deleting a project/account with exports failed. Open: measured on one laptop only; the engine-based
+`render` job kind still decodes unbounded.
 
 **Completed in Phase 10:** security review of the whole branch (one High finding, fixed: Google sign-in could inherit
 an account someone else pre-registered with the victim's email); dependency audit (pip-audit, npm audit: none

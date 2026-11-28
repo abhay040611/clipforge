@@ -162,6 +162,11 @@ AI editing and manual editing produce the same document; the renderer only ever 
 - Cancellation: API sets `cancel_requested`; stages check between chunks and kill ffmpeg subprocesses.
 - Temp files under a per-job scratch dir, deleted in `finally`; nightly sweeper for orphans; lifecycle rules on storage.
 - Capacity: concurrency and max source duration per plan; no "unlimited" processing.
+- Performance (Phase 11): renders decode only the clip's window of the source; blurred backgrounds are blurred at quarter
+  size; loudness converges in 2 passes; NVENC encode when available (VMAF-matched to x264); face sampling decodes each
+  group of nearby segments once; transcription decodes the next chunk while the current one runs; render workers can
+  cache sources locally (`SOURCE_CACHE_GB`); the editor plays a 540p proxy made in the background after analysis.
+  Measurements: `TEST_REPORT.md` Phase 11, `DEPLOYMENT.md` capacity planning.
 
 ## 7. Security (summary — detail in `SECURITY.md`)
 argon2id passwords · httpOnly SameSite session cookies + CSRF token · per-IP and per-account rate limits · lockout on

@@ -1,0 +1,78 @@
+{
+ "summary": {
+  "label": "after_analysis",
+  "encoder": "x264",
+  "concurrency": 1,
+  "clips": 0,
+  "failed": 0,
+  "failure_rate": 0.0,
+  "render_wall_s": 0.0,
+  "output_s": 0,
+  "output_s_per_wall_s": 0.0,
+  "mean_clip_total_s": 0.0,
+  "stage_share": {
+   "edl_s": 0.0,
+   "faces_s": 0.0,
+   "render_s": 0.0
+  }
+ },
+ "videos": [
+  {
+   "video": "talk",
+   "about": "66 s 1080p30 talking",
+   "duration_s": 65.0,
+   "fps": 30.0,
+   "size": "1920x1080",
+   "analysis_cached": false,
+   "model_load_s": 6.45,
+   "transcribe_s": 3.91,
+   "silences_s": 0.11,
+   "moments_s": 0.02,
+   "moments_found": 2,
+   "transcribe_rtf": 16.6
+  },
+  {
+   "video": "vertical",
+   "about": "66 s 1080x1920 vertical",
+   "duration_s": 65.0,
+   "fps": 30.0,
+   "size": "1080x1920",
+   "analysis_cached": false,
+   "model_load_s": 0.57,
+   "transcribe_s": 2.51,
+   "silences_s": 0.11,
+   "moments_s": 0.02,
+   "moments_found": 2,
+   "transcribe_rtf": 25.9
+  },
+  {
+   "video": "long",
+   "about": "261 s 1080p30",
+   "duration_s": 259.9,
+   "fps": 30.0,
+   "size": "1920x1080",
+   "analysis_cached": false,
+   "model_load_s": 0.56,
+   "transcribe_s": 8.54,
+   "silences_s": 0.26,
+   "moments_s": 0.22,
+   "moments_found": 8,
+   "transcribe_rtf": 30.4
+  },
+  {
+   "video": "hour_half",
+   "about": "30 min 1080p30",
+   "duration_s": 1819.0,
+   "fps": 30.0,
+   "size": "1920x1080",
+   "analysis_cached": false,
+   "model_load_s": 0.47,
+   "transcribe_s": 60.83,
+   "silences_s": 6.9,
+   "moments_s": 1.64,
+   "moments_found": 8,
+   "transcribe_rtf": 29.9
+  }
+ ],
+ "clips": []
+}
