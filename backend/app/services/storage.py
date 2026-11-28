@@ -29,10 +29,48 @@ def bucket() -> str:
 
 
 def ensure_bucket() -> None:
+    """Create the bucket if needed and allow direct browser uploads from the app's origins (CORS)."""
     try:
         s3().head_bucket(Bucket=bucket())
     except ClientError:
         s3().create_bucket(Bucket=bucket())
+    s3().put_bucket_cors(Bucket=bucket(), CORSConfiguration={"CORSRules": [{
+        "AllowedOrigins": get_settings().cors_origins, "AllowedMethods": ["PUT", "GET", "HEAD"],
+        "AllowedHeaders": ["*"], "ExposeHeaders": ["ETag"], "MaxAgeSeconds": 3600}]})
+
+
+PART_SIZE = 8 * 1024 * 1024
+
+
+def create_multipart(key: str, content_type: str) -> str:
+    return s3().create_multipart_upload(Bucket=bucket(), Key=key, ContentType=content_type)["UploadId"]
+
+
+def presign_part(key: str, upload_id: str, n: int) -> str:
+    return s3().generate_presigned_url("upload_part", Params={"Bucket": bucket(), "Key": key, "UploadId": upload_id,
+                                                              "PartNumber": n}, ExpiresIn=get_settings().presign_ttl_s)
+
+
+def list_parts(key: str, upload_id: str) -> list[dict]:
+    out, marker = [], 0
+    while True:
+        r = s3().list_parts(Bucket=bucket(), Key=key, UploadId=upload_id, PartNumberMarker=marker)
+        out += [{"n": p["PartNumber"], "etag": p["ETag"], "size": p["Size"]} for p in r.get("Parts", [])]
+        if not r.get("IsTruncated"):
+            return out
+        marker = r["NextPartNumberMarker"]
+
+
+def complete_multipart(key: str, upload_id: str, parts: list[dict]) -> None:
+    s3().complete_multipart_upload(Bucket=bucket(), Key=key, UploadId=upload_id, MultipartUpload={
+        "Parts": [{"PartNumber": p["n"], "ETag": p["etag"]} for p in sorted(parts, key=lambda p: p["n"])]})
+
+
+def abort_multipart(key: str, upload_id: str) -> None:
+    try:
+        s3().abort_multipart_upload(Bucket=bucket(), Key=key, UploadId=upload_id)
+    except ClientError:
+        pass
 
 
 def new_key(user_id: uuid.UUID, kind: str, ext: str) -> str:

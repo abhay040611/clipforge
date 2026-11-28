@@ -74,6 +74,7 @@ class Settings(BaseSettings):
     # --- email: "console" (dev: logs the email), "memory" (tests) or "smtp"
     mail_backend: str = "console"
     mail_from: str = "ClipForge AI <no-reply@clipforge.local>"
+    mail_dir: str = str(REPO_ROOT / "work" / "mail")  # file backend (dev / e2e tests)
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None

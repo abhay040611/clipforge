@@ -37,6 +37,12 @@ class ClipIn(BaseModel):
         return self
 
 
+class AutoMoments(BaseModel):
+    preset: str = "podcast_viral"
+    count: int = Field(default=8, ge=1, le=20)
+    use_ai: bool = True
+
+
 class JobIn(BaseModel):
     kind: Literal["analyze", "moments", "render"]
     asset_id: uuid.UUID
@@ -46,6 +52,7 @@ class JobIn(BaseModel):
     preset: str = "podcast_viral"                # moments
     count: int = Field(default=8, ge=1, le=20)   # moments
     use_ai: bool = True                          # moments: False = heuristic only (no AI cost)
+    auto_moments: AutoMoments | None = None      # analyze: find clips automatically when it finishes
     platform: Literal["shorts", "tiktok", "instagram"] | None = None
     captions: bool = True
     idempotency_key: str | None = Field(default=None, max_length=128)
@@ -76,6 +83,11 @@ def create_job(body: JobIn, request: Request, user: User = Depends(verified_user
     if asset.kind != "source" or asset.upload_status != "validated":
         raise HTTPException(409, "This video isn't ready for processing.")
     params: dict = {"language": body.language}
+    if body.kind == "analyze" and body.auto_moments:
+        from app.intelligence import presets
+        if body.auto_moments.preset not in presets.PRESETS:
+            raise HTTPException(422, "unknown preset")
+        params["auto_moments"] = body.auto_moments.model_dump()
     if body.kind == "moments":
         from app.intelligence import presets
         if body.preset not in presets.PRESETS:

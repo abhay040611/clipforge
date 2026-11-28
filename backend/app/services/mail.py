@@ -25,6 +25,14 @@ def send(to: str, subject: str, body: str) -> None:
     s = get_settings()
     if s.mail_backend == "memory":
         OUTBOX.append(Mail(to, subject, body))
+    elif s.mail_backend == "file":  # dev / e2e only: one .txt per email in MAIL_DIR
+        if s.env == "production":
+            raise RuntimeError("file mail backend is not allowed in production")
+        import pathlib
+        import time
+        d = pathlib.Path(s.mail_dir)
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{time.time_ns()}.txt").write_text(f"To: {to}\nSubject: {subject}\n\n{body}", encoding="utf-8")
     elif s.mail_backend == "smtp":
         if not s.smtp_host:
             raise RuntimeError("mail_backend=smtp but SMTP_HOST is not set")

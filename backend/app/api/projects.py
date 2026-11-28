@@ -45,6 +45,7 @@ class UploadIn(BaseModel):
     size_bytes: int = Field(gt=0)
     kind: Literal["source", "broll", "music"] = "source"
     rights_confirmed: bool = False  # required for b-roll and music: the user owns or licenses it
+    multipart: bool = False         # resumable: 8 MB parts, each signed on request
 
 
 class AssetOut(BaseModel):
@@ -151,10 +152,17 @@ def create_upload(body: UploadIn, request: Request, user: User = Depends(verifie
     asset = MediaAsset(owner_id=user.id, project_id=project.id, kind=body.kind, storage_key=key,
                        original_filename=display_name(body.filename), content_type=allowed[ext],
                        bytes=body.size_bytes, license=None if body.kind == "source" else "user_upload")
+    if body.multipart:
+        upload_id = storage.create_multipart(key, allowed[ext])
+        asset.probe = {"multipart": {"upload_id": upload_id, "part_size": storage.PART_SIZE}}
     db.add(asset)
     db.flush()
     audit(db, "upload.created", user.id, "asset", asset.id, client_ip(request), declared_bytes=body.size_bytes)
     db.commit()
+    if body.multipart:
+        parts = -(-body.size_bytes // storage.PART_SIZE)
+        return {"asset_id": str(asset.id), "method": "MULTIPART", "part_size": storage.PART_SIZE, "parts": parts,
+                "headers": {}, "expires_in": s.presign_ttl_s}
     return {"asset_id": str(asset.id), "method": "PUT", "url": storage.presign_put(key, allowed[ext]),
             "headers": {"Content-Type": allowed[ext]}, "expires_in": s.presign_ttl_s}
 
@@ -175,6 +183,57 @@ def sniff_container(head: bytes) -> str | None:
     if len(head) > 1 and head[0] == 0xFF and head[1] & 0xF6 == 0xF0:
         return "aac"
     return None
+
+
+class PartsIn(BaseModel):
+    part_numbers: list[int] = Field(min_length=1, max_length=100)
+
+
+class CompleteIn(BaseModel):
+    parts: list[dict] | None = None  # [{n, etag}] for multipart uploads; read from storage if omitted
+
+
+def _multipart(asset: MediaAsset) -> dict:
+    mp = (asset.probe or {}).get("multipart")
+    if asset.upload_status != "pending" or not mp:
+        raise HTTPException(409, "Not a pending resumable upload.")
+    return mp
+
+
+@router.post("/uploads/{asset_id}/parts")
+def sign_parts(asset_id: uuid.UUID, body: PartsIn, user: User = Depends(verified_user), db: DB = Depends(get_db)):
+    """Signed URLs for the given part numbers (1-based). The browser PUTs each part and keeps its ETag."""
+    asset = own_asset(db, user, asset_id)
+    mp = _multipart(asset)
+    total = -(-(asset.bytes or 0) // mp["part_size"])
+    if any(n < 1 or n > total for n in body.part_numbers):
+        raise HTTPException(422, f"part numbers must be 1..{total}")
+    return {"urls": {str(n): storage.presign_part(asset.storage_key, mp["upload_id"], n) for n in body.part_numbers}}
+
+
+@router.get("/uploads/{asset_id}/parts")
+def uploaded_parts(asset_id: uuid.UUID, user: User = Depends(verified_user), db: DB = Depends(get_db)):
+    """Parts already stored: lets an interrupted upload resume where it stopped."""
+    asset = own_asset(db, user, asset_id)
+    mp = _multipart(asset)
+    return {"part_size": mp["part_size"], "parts": storage.list_parts(asset.storage_key, mp["upload_id"])}
+
+
+@router.delete("/uploads/{asset_id}")
+def abort_upload(asset_id: uuid.UUID, request: Request, user: User = Depends(verified_user),
+                 db: DB = Depends(get_db)):
+    asset = own_asset(db, user, asset_id)
+    if asset.upload_status != "pending":
+        raise HTTPException(409, "Upload already finished.")
+    mp = (asset.probe or {}).get("multipart")
+    if mp:
+        storage.abort_multipart(asset.storage_key, mp["upload_id"])
+    else:
+        storage.delete(asset.storage_key)
+    asset.upload_status = "rejected"
+    audit(db, "upload.aborted", user.id, "asset", asset.id, client_ip(request))
+    db.commit()
+    return {"status": "ok"}
 
 
 def ffprobe_url(url: str, demuxer: str) -> dict | None:
@@ -217,12 +276,24 @@ def summarize_probe(data: dict, kind: str = "source") -> dict | None:
 
 
 @router.post("/uploads/{asset_id}/complete", response_model=AssetOut)
-def complete_upload(asset_id: uuid.UUID, request: Request, user: User = Depends(verified_user),
-                    db: DB = Depends(get_db)):
+def complete_upload(asset_id: uuid.UUID, request: Request, body: CompleteIn | None = None,
+                    user: User = Depends(verified_user), db: DB = Depends(get_db)):
     s = get_settings()
     asset = own_asset(db, user, asset_id)
     if asset.upload_status != "pending":
         raise HTTPException(409, f"Upload already {asset.upload_status}.")
+    mp = (asset.probe or {}).get("multipart")
+    if mp:
+        stored = storage.list_parts(asset.storage_key, mp["upload_id"])
+        expected = set(range(1, -(-(asset.bytes or 0) // mp["part_size"]) + 1))
+        if {p["n"] for p in stored} != expected:  # S3 would happily complete a partial file: refuse, stay resumable
+            missing = sorted(expected - {p["n"] for p in stored})
+            raise HTTPException(400, f"Upload is incomplete: {len(missing)} part(s) missing.")
+        parts = (body.parts if body and body.parts else None) or stored
+        try:
+            storage.complete_multipart(asset.storage_key, mp["upload_id"], parts)
+        except Exception:  # noqa: BLE001 - missing or invalid parts
+            raise HTTPException(400, "Upload is incomplete: some parts are missing.")
     head = storage.head(asset.storage_key)
     if not head:
         raise HTTPException(400, "Nothing was uploaded yet.")

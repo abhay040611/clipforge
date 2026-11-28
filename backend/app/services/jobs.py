@@ -293,7 +293,28 @@ def run_job(job_id: str) -> str:
         db.commit()
         if retry_later:
             enqueue(job, countdown=min(300, 15 * 2 ** job.attempts))
+        chain = (job.params or {}).get("auto_moments") if status == "succeeded" and job.kind == "analyze" else None
+    if chain:
+        _chain_moments(job_id, chain)
     return status
+
+
+def _chain_moments(job_id: str, chain: dict) -> None:
+    """After a successful analyze, start the moments job the user asked for (works even if their tab is closed)."""
+    with dbs._factory() as db:
+        job = db.get(Job, job_id)
+        asset = db.get(MediaAsset, job.source_asset_id)
+        try:
+            nxt = submit(db, job.user_id, "moments", asset,
+                         {"preset": chain.get("preset", "podcast_viral"), "count": int(chain.get("count", 8)),
+                          "use_ai": bool(chain.get("use_ai", True)), "parent": str(job.id)},
+                         f"auto-moments:{job.id}")
+            nxt.parent_job_id = job.id
+            db.commit()
+        except credits.InsufficientCredits as e:
+            db.rollback()
+            event(db, job.id, "chain_skipped", None, f"not enough credits to find clips (needs {e.needed})")
+            db.commit()
 
 
 def _runner(ctx: Context):

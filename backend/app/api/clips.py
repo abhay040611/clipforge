@@ -86,7 +86,9 @@ def auto_edit(body: EditIn, request: Request, user: User = Depends(verified_user
     source = db.get(MediaAsset, mjob.source_asset_id) if mjob else None
     if not source or source.upload_status != "validated":
         raise HTTPException(409, "The source video is no longer available.")
-    preset = body.preset or (mjob.params or {}).get("preset") or "podcast_viral"
+    from app.api.account import brand_defaults
+    brand = brand_defaults(db, user.id)
+    preset = body.preset or (mjob.params or {}).get("preset") or brand["preset"]
     if preset not in presets.PRESETS:
         raise HTTPException(422, "unknown preset")
     if body.music_asset_id:
@@ -94,8 +96,8 @@ def auto_edit(body: EditIn, request: Request, user: User = Depends(verified_user
     for b in body.broll:
         _own_media(db, user, b.asset_id, "broll")
     params = {"candidate_id": str(cand.id), "aspect": body.aspect, "preset": preset,
-              "caption_template": body.caption_template, "language_mode": body.language_mode,
-              "captions": body.captions, "music_asset_id": str(body.music_asset_id) if body.music_asset_id else None,
+              "caption_template": body.caption_template or brand["caption_template"],
+              "language_mode": body.language_mode, "captions": body.captions, "music_asset_id": str(body.music_asset_id) if body.music_asset_id else None,
               "broll": [{"asset_id": str(b.asset_id), "t": b.t, "d": b.d} for b in body.broll],
               "duration_s": cand.end_s - cand.start_s}
     return _submit(db, user, "edit", source, params, request)
