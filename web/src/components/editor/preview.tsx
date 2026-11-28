@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { activeAt, boxAt, cardAt, duration, outToSrc, srcToOut, zoomAt, type EDL } from "@/lib/edl";
 
 export const OUTPUT: Record<string, [number, number]> = { "9:16": [1080, 1920], "1:1": [1080, 1080], "16:9": [1920, 1080], "4:5": [1080, 1350] };
-const TEMPLATE_SIZE: Record<string, number> = { bold_pop: 0.052, clean_subtitle: 0.036, karaoke: 0.042, boxed: 0.042, minimal: 0.034 };
+export const TEMPLATE_SIZE: Record<string, number> = { bold_pop: 0.052, clean_subtitle: 0.036, karaoke: 0.042, boxed: 0.042, minimal: 0.034 };
 
 type Props = {
   edl: EDL; src: string | null; srcW: number; srcH: number; t: number; playing: boolean;

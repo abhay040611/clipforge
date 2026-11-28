@@ -3,6 +3,7 @@ import { Plus, Scissors, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { api, type Asset } from "@/lib/api";
+import { OUTPUT, TEMPLATE_SIZE } from "@/components/editor/preview";
 import { deleteSegment, duration, setAspect, splitAt, trimSegment, type Aspect, type EDL } from "@/lib/edl";
 
 type P = { edl: EDL; t: number; selected: number; apply: (e: EDL) => void; seek: (t: number) => void };
@@ -47,6 +48,7 @@ export function CaptionsPanel({ edl, t, apply, seek }: P) {
   const c = edl.captions;
   const set = (patch: Partial<EDL["captions"]>) => apply({ ...edl, captions: { ...c, ...patch } });
   const activeIdx = c.words.findIndex((w) => t >= w.t && t <= w.t + w.d);
+  const styleSize = Math.round((TEMPLATE_SIZE[c.template] ?? 0.04) * OUTPUT[edl.aspect][1]); // what "style default" renders at
   return (
     <div className="space-y-4">
       <Row label="Show captions"><input type="checkbox" checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="accent-[var(--ember)]" /></Row>
@@ -58,8 +60,8 @@ export function CaptionsPanel({ edl, t, apply, seek }: P) {
       <Row label="Words per card"><input aria-label="Words per card" className={input} type="number" min={1} max={12} value={c.words_per_card} onChange={(e) => set({ words_per_card: Math.max(1, Math.min(12, Math.round(num(e.target.value, 3)))) })} /></Row>
       <Row label="Size">
         <span className="flex items-center gap-2">
-          <input aria-label="Caption size" type="range" min={24} max={160} value={c.font_size ?? 0} onChange={(e) => set({ font_size: Number(e.target.value) })} className="accent-[var(--ember)]" />
-          <button className="text-xs text-faint hover:text-text" onClick={() => set({ font_size: null })}>{c.font_size ? `${c.font_size}px · reset` : "style default"}</button>
+          <input aria-label="Caption size" type="range" min={24} max={160} value={c.font_size ?? Math.min(160, styleSize)} onChange={(e) => set({ font_size: Number(e.target.value) })} className="accent-[var(--ember)]" />
+          <button className="text-xs text-faint hover:text-text" onClick={() => set({ font_size: null })}>{c.font_size ? `${c.font_size}px · reset` : `style default (${styleSize}px)`}</button>
         </span>
       </Row>
       <Row label="Position (from top)">
