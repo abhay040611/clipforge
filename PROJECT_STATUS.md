@@ -2,7 +2,7 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-6-editing` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-27 · branch `saas/phase-7-web` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -12,11 +12,20 @@ _Updated 2026-11-27 · branch `saas/phase-6-editing` · baseline tag `baseline-p
 | 4. Engine integration + jobs | **Done** | `backend/app/services/jobs.py`, `backend/app/pipeline/` (95/95 tests, 2-hour benchmark) |
 | 5. Intelligent clip detection | **Done** (heuristic tested; Claude path built, not run) | `backend/app/intelligence/`, 118/118 tests, benchmark |
 | 6. Automatic editing | **Done** | `backend/app/editing/`, 149/149 tests, caption sync 27 ms, framing 100% on test clip |
-| 7–12 | Not started | see `ROADMAP.md` |
+| 7. Web frontend | **Done** | `web/` (Next.js 16), browser e2e 2/2, backend tests pass |
+| 8–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 7:** Next.js 16 + TypeScript + Tailwind 4 web app with an original dark "ember" design system:
+landing, signup / login / verify / forgot / reset (Google button when configured), dashboard (stats, live jobs,
+recent projects, exports), resumable upload (multipart straight to storage, resumes after a closed tab), processing
+screen with real progress (SSE + polling), clip candidates with the 10-score breakdown and verified hooks, make-clip
+with live edit progress, clip page (player, QC, versions, re-export), export center, projects history, brand defaults,
+account (profile, password, delete). Backend additions: resumable uploads, CORS, dashboard, exports list, brand kit,
+analyze → moments auto-chain. Not yet: the timeline editor (Phase 8), billing pages (Phase 9), admin UI (Phase 10).
 
 **Completed in Phase 6:** automatic editing from a candidate into an EDL: silence/filler cuts, word-level captions
 (5 templates, emphasis, safe zones, Devanagari font, Hinglish transliteration), face-tracked reframing for 9:16 / 1:1 /

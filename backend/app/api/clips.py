@@ -110,6 +110,7 @@ def clip_out(db: DB, c: Clip, with_edl: bool = True) -> dict:
                          .order_by(Export.created_at.desc())).all() if versions else []
     vnum = {v.id: v.version for v in versions}
     return {"id": str(c.id), "title": c.title, "project_id": str(c.project_id), "current_version": c.current_version,
+            "candidate_id": str(c.candidate_id) if c.candidate_id else None,
             "versions": [{"version": v.version, "author": v.author, "created_at": v.created_at.isoformat()}
                          for v in versions],
             "exports": [{"id": str(e.id), "version": vnum.get(e.clip_version_id), "aspect": e.aspect,

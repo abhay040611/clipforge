@@ -4,6 +4,28 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 7 — 2026-11-28 (branch `saas/phase-7-web`)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | **Browser end to end** (`cd web; npx playwright test`, Microsoft Edge, isolated stack: own DB, bucket, queue, ports 8100/3100) | **PASS 2/2** (~40 s) |
+| | Happy path: landing → signup → verification link from the (file) outbox → sign in (30 credits) → resumable multipart upload straight to storage → live processing screen (transcribe → find moments) → candidates with 10-score breakdown → Make clip → automatic edit → clip page: player, QC passed, MP4 download (checked: real `ftyp` file) → listed in Exports. Credits 30 → 28 → 27 | pass |
+| | Signed-out visitor to /dashboard is sent to /login?next=/dashboard | pass |
+| 2 | Backend suite `cd backend; .venv\Scripts\python.exe -m pytest -q` | **PASS 154/154** |
+| | New (`test_web_support.py`): resumable upload interrupted after part 1, resumed from the stored-part list, byte-identical download; completing with missing parts refused (400) and the upload stays resumable; browser CORS headers on part uploads; other user 404; abort; analyze auto-starts moments; dashboard counts and active jobs; brand kit; profile; providers; file mail backend refused in production | pass |
+| 3 | Web build `npm run build`, `npx tsc --noEmit`, `npm run lint` | build OK (17 routes), 0 type errors, 0 lint errors |
+
+**Found and fixed by the browser test:** the verification page sent the single-use token twice under React's
+development double-effect, so the second request reported "invalid link" (now guarded to send once); score
+dimensions displayed in database key order (now a fixed order). **Found by backend tests:** S3 accepts completing a
+multipart upload with parts missing — the API now checks every part first.
+
+**Not tested:** Google sign-in button (needs credentials); very large uploads in the browser (multipart path tested
+in the backend with two parts; browser test uses a 21 MB file = 3 parts); mobile layouts beyond a visual check;
+production build served by `next start` under the e2e test (dev server used).
+
+---
+
 ## Phase 6 — 2026-11-28 (branch `saas/phase-6-editing`)
 
 | # | Test | Result |

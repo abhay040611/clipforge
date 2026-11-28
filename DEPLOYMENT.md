@@ -58,6 +58,17 @@ One worker can take both queues for local use: `-Q gpu,cpu`. Windows needs `--po
 prefork. Temporary job files go to `WORKER_SCRATCH` (default `work/saas/<job id>`) and are deleted after each job.
 Job settings: `WHISPER_MODEL` (auto), `TRANSCRIBE_CHUNK_S` (600), `MAX_CLIPS_PER_JOB` (20), `FREE_SIGNUP_CREDITS` (30).
 
+## Web app (Phase 7)
+```powershell
+cd web
+npm ci
+npm run dev            # http://localhost:3000, proxies /api to API_URL (default http://127.0.0.1:8000)
+npm run build; npm run start   # production
+npx playwright test    # browser end-to-end test on an isolated stack (uses installed Microsoft Edge)
+```
+`API_URL` points the `/api` rewrite at the backend. The browser uploads directly to object storage, so the bucket's
+CORS rules (set by `ensure_bucket()` from `CORS_ORIGINS`) must list the web app's origin.
+
 ## Editing assets
 The face detector model ships in the repo: `backend/models/face_detection_yunet_2023mar.onnx` (OpenCV Zoo, MIT,
 SHA-256 `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`). Caption fonts: Windows uses Arial /

@@ -1,6 +1,6 @@
 # API Documentation
 
-_Status (Phase 6): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
+_Status (Phase 7): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
 editing, exports and billing arrive in later phases._
 
 ## Implemented HTTP routes (Phases 3–4)
@@ -44,6 +44,17 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `GET /jobs/{id}/outputs` | session | render outputs `[{asset_id, title, start, end, duration_s, qc_passed, qc, url, thumbnail_url}]` |
 | `GET /credits` | session | `{balance, held, available, ledger:[…]}` |
 | `POST /admin/users/{id}/credits` | admin | `{amount, note, idempotency_key}` → `{applied, balance, held, available}` |
+| `POST /uploads` with `multipart: true` | verified | → `{asset_id, method:"MULTIPART", part_size, parts}` (resumable) |
+| `POST /uploads/{id}/parts` | verified | `{part_numbers:[1..100 at a time]}` → `{urls:{n: signed PUT url}}`; the browser keeps each part's `ETag` |
+| `GET /uploads/{id}/parts` | verified | parts already stored `{part_size, parts:[{n, etag, size}]}` (resume) |
+| `POST /uploads/{id}/complete` (multipart) | verified | `{parts?:[{n, etag}]}`; `400` while any part is missing |
+| `DELETE /uploads/{id}` | verified | abort a pending upload |
+| `POST /jobs` analyze `auto_moments` | verified | `{..., auto_moments:{preset, count, use_ai}}` starts a moments job when analysis succeeds |
+| `GET /dashboard` | session | `{videos_processed, source_minutes, clips, exports, credits, active_jobs, recent_projects, recent_exports}` |
+| `GET /exports` | session | export list with signed download + thumbnail URLs |
+| `GET /brand-kit` · `PUT /brand-kit` | session | `{preset, aspect, caption_template, language_mode, captions}` defaults for new clips |
+| `PATCH /me` | session | `{display_name}` |
+| `GET /auth/providers` | — | `{password: true, google: bool}` |
 | `GET /admin/users?q=&limit=&offset=` | admin, support | `{total, items}` |
 | `POST /admin/users/{id}/status` | admin | `{status: active or suspended}` |
 | `POST /admin/users/{id}/role` | admin | `{role: user, support or admin}` |

@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* ClipForge AI design tokens: dark-first, warm "ember" accent. */
+:root {
+  --bg: #0b0b0f;
+  --surface: #121218;
+  --surface-2: #181820;
+  --border: #25252f;
+  --border-strong: #34343f;
+  --text: #ededf2;
+  --muted: #8d8d9c;
+  --faint: #5f5f6c;
+  --ember: #ff6b3d;
+  --ember-2: #ffb547;
+  --ember-soft: rgba(255, 107, 61, 0.12);
+  --ok: #3dd68c;
+  --warn: #ffc24b;
+  --danger: #ff5470;
+  --info: #6ea8ff;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-ember: var(--ember);
+  --color-ember-2: var(--ember-2);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--ember-soft);
+}
+
+.ember-text {
+  background: linear-gradient(100deg, var(--ember), var(--ember-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.grid-glow {
+  background-image:
+    radial-gradient(60rem 30rem at 50% -10%, rgba(255, 107, 61, 0.16), transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
