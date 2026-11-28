@@ -22,12 +22,12 @@ export default function Projects() {
       <PageHeader title="Projects" sub="Every video you've uploaded, newest first."
         action={<LinkButton href="/upload"><Upload className="size-4" aria-hidden /> Upload</LinkButton>} />
       {rows === null ? <Spinner /> : rows.length === 0 ? (
-        <Empty title="No projects yet"><Link href="/upload" className="text-ember hover:underline">Upload your first video</Link></Empty>
+        <Empty title="No projects yet"><Link href="/upload" className="text-accent hover:underline">Upload your first video</Link></Empty>
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           {rows.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-4 px-4 py-3">
-              <Link href={`/projects/${p.id}`} className="flex min-w-0 items-center gap-3 hover:text-ember">
+              <Link href={`/projects/${p.id}`} className="flex min-w-0 items-center gap-3 hover:text-accent">
                 <FolderOpen className="size-4 shrink-0 text-faint" aria-hidden />
                 <span className="truncate">{p.name}</span>
               </Link>

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, type User } from "@/lib/api";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 import { Spinner } from "./ui";
 
 type Session = { user: User; credits: { balance: number; held: number; available: number }; refresh: () => void };
@@ -66,10 +67,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={href}
                   href={href}
                   className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
-                    active ? "bg-ember/10 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
+                    active ? "bg-accent/10 text-text" : "text-muted hover:bg-surface-2 hover:text-text"
                   }`}
                 >
-                  <Icon className={`size-4 ${active ? "text-ember" : ""}`} aria-hidden />
+                  <Icon className={`size-4 ${active ? "text-accent" : ""}`} aria-hidden />
                   {label}
                 </Link>
               );
@@ -78,26 +79,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mt-auto space-y-3">
             <div className="rounded-lg border border-border bg-bg p-3" data-testid="credits">
               <div className="flex items-center gap-2 text-xs text-muted">
-                <Coins className="size-3.5 text-ember-2" aria-hidden /> Credits
+                <Coins className="size-3.5 text-accent-2" aria-hidden /> Credits
               </div>
               <div className="mt-1 text-lg font-semibold tabular-nums">{s.credits.available}</div>
               {s.credits.held > 0 && <div className="text-xs text-faint">{s.credits.held} reserved for running jobs</div>}
             </div>
             <div className="truncate text-xs text-faint" title={s.user.email}>{s.user.display_name || s.user.email}</div>
-            <button onClick={logout} className="flex items-center gap-2 text-sm text-muted hover:text-text">
-              <LogOut className="size-4" aria-hidden /> Sign out
-            </button>
+            <div className="flex items-center justify-between">
+              <button onClick={logout} className="flex items-center gap-2 text-sm text-muted hover:text-text">
+                <LogOut className="size-4" aria-hidden /> Sign out
+              </button>
+              <ThemeToggle />
+            </div>
           </div>
         </aside>
         <main className="min-w-0 flex-1">
           <div className="flex items-center justify-between border-b border-border px-4 py-3 md:hidden">
             <Logo href="/dashboard" />
-            <span className="text-sm tabular-nums text-muted">{s.credits.available} credits</span>
+            <div className="flex items-center gap-3"><span className="text-sm tabular-nums text-muted">{s.credits.available} credits</span><ThemeToggle /></div>
           </div>
           <div className="mx-auto max-w-6xl p-4 md:p-8">{children}</div>
           <nav className="fixed inset-x-0 bottom-0 flex justify-around border-t border-border bg-surface p-2 md:hidden" aria-label="Main mobile">
             {NAV.slice(0, 4).map(({ href, icon: Icon, label }) => (
-              <Link key={href} href={href} aria-label={label} className={path.startsWith(href) ? "text-ember" : "text-muted"}>
+              <Link key={href} href={href} aria-label={label} className={path.startsWith(href) ? "text-accent" : "text-muted"}>
                 <Icon className="size-5" />
               </Link>
             ))}

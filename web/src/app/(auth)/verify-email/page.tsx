@@ -32,7 +32,7 @@ export default function VerifyEmail() {
       {state === "ok" && (
         <div className="space-y-4">
           <Notice tone="ok">Your email is confirmed and your free credits are ready.</Notice>
-          <Link href="/login" className="block text-center text-sm text-ember hover:underline">Sign in</Link>
+          <Link href="/login" className="block text-center text-sm text-accent hover:underline">Sign in</Link>
         </div>
       )}
       {state === "error" && <Notice tone="danger">{msg}</Notice>}

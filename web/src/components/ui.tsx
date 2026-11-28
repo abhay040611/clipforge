@@ -7,7 +7,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-gradient-to-r from-ember to-ember-2 text-black font-semibold hover:brightness-110 shadow-[0_0_24px_-6px_var(--ember)]",
+    "bg-gradient-to-r from-accent-strong to-accent-2-strong text-on-accent font-semibold hover:brightness-110 shadow-[0_0_24px_-8px_var(--accent)]",
   secondary: "bg-surface-2 text-text border border-border hover:border-border-strong",
   ghost: "text-muted hover:text-text hover:bg-surface-2",
   danger: "bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20",
@@ -43,7 +43,7 @@ export function LinkButton({ href, variant = "primary", children, className = ""
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-border bg-surface p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-border bg-surface p-5 shadow-panel ${className}`}>{children}</div>;
 }
 
 export function Field({ label, hint, error, ...p }: InputHTMLAttributes<HTMLInputElement> & {
@@ -54,7 +54,7 @@ export function Field({ label, hint, error, ...p }: InputHTMLAttributes<HTMLInpu
       <span className="text-sm text-muted">{label}</span>
       <input
         {...p}
-        className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text placeholder:text-faint focus:border-ember/60 focus:outline-none"
+        className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent/60 focus:outline-none"
       />
       {error ? <span className="text-xs text-danger">{error}</span> : hint ? <span className="text-xs text-faint">{hint}</span> : null}
     </label>
@@ -70,7 +70,7 @@ export function Select({ label, value, onChange, options }: {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text focus:border-ember/60 focus:outline-none"
+        className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text focus:border-accent/60 focus:outline-none"
       >
         {Object.entries(options).map(([k, v]) => (
           <option key={k} value={k}>{v}</option>
@@ -82,7 +82,7 @@ export function Select({ label, value, onChange, options }: {
 
 const tones = {
   neutral: "bg-surface-2 text-muted border-border",
-  ember: "bg-ember/10 text-ember border-ember/30",
+  accent: "bg-accent/10 text-accent border-accent/30",
   ok: "bg-ok/10 text-ok border-ok/30",
   warn: "bg-warn/10 text-warn border-warn/30",
   danger: "bg-danger/10 text-danger border-danger/30",
@@ -98,7 +98,7 @@ export function Progress({ value, label }: { value: number; label?: string }) {
   return (
     <div className="space-y-1.5" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
       <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
-        <div className="h-full rounded-full bg-gradient-to-r from-ember to-ember-2 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-gradient-to-r from-accent to-accent-2 transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
       {label && (
         <div className="flex justify-between text-xs text-muted">
@@ -118,7 +118,7 @@ export function ScoreBar({ label, score, rationale }: { label: string; score: nu
         <span className="tabular-nums text-text">{score.toFixed(1)}</span>
       </div>
       <div className="mt-1 h-1.5 rounded-full bg-surface-2">
-        <div className="h-full rounded-full bg-ember/80" style={{ width: `${score * 10}%` }} />
+        <div className="h-full rounded-full bg-accent/80" style={{ width: `${score * 10}%` }} />
       </div>
       {rationale && <p className="mt-1 hidden text-xs text-faint group-hover:block">{rationale}</p>}
     </div>

@@ -14,7 +14,7 @@ function Step({ label, job, waiting }: { label: string; job: Job | null; waiting
   const icon = !job ? <span className="size-4 rounded-full border border-border" />
     : job.status === "succeeded" ? <CircleCheck className="size-4 text-ok" />
     : job.status === "failed" || job.status === "cancelled" ? <CircleAlert className="size-4 text-danger" />
-    : <LoaderCircle className="size-4 animate-spin text-ember" />;
+    : <LoaderCircle className="size-4 animate-spin text-accent" />;
   return (
     <div className="flex-1 space-y-2 rounded-xl border border-border bg-surface p-4" data-testid={`step-${label}`}>
       <div className="flex items-center gap-2 text-sm font-medium">{icon} {label}</div>
@@ -48,7 +48,7 @@ function CandidateCard({ c, clip, onMake }: { c: Candidate; clip?: ClipRow; onMa
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <Badge tone="ember">#{c.rank}</Badge>
+            <Badge tone="accent">#{c.rank}</Badge>
             <Badge>{c.category.replaceAll("_", " ")}</Badge>
             <Badge tone={c.method === "llm" ? "info" : "neutral"}>{c.method === "llm" ? "AI" : "Heuristic"}</Badge>
             <span className="text-faint">{fmtTime(c.start)}–{fmtTime(c.end)} · {Math.round(c.end - c.start)}s</span>
@@ -184,7 +184,7 @@ export default function ProjectPage() {
       )}
 
       <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
-        <h2 className="flex items-center gap-2 text-lg font-medium"><Scissors className="size-5 text-ember" aria-hidden /> Clip candidates</h2>
+        <h2 className="flex items-center gap-2 text-lg font-medium"><Scissors className="size-5 text-accent" aria-hidden /> Clip candidates</h2>
         {moments && isDone(moments) && (
           <div className="flex items-end gap-2">
             <div className="w-48"><Select label="Try another style" value={rerun} onChange={setRerun} options={PRESETS} /></div>

@@ -33,7 +33,7 @@ export default function Login() {
 
   return (
     <AuthCard title="Welcome back" sub="Sign in to your ClipForge AI account."
-      footer={<>New here? <Link href="/signup" className="text-ember hover:underline">Create an account</Link></>}>
+      footer={<>New here? <Link href="/signup" className="text-accent hover:underline">Create an account</Link></>}>
       <form onSubmit={submit} className="space-y-4">
         {error && <Notice tone="danger">{error}</Notice>}
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

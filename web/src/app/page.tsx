@@ -1,5 +1,6 @@
 import { ArrowRight, AudioLines, Captions, Crop, Quote, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { Hero } from "./hero";
 
@@ -46,6 +47,7 @@ export default function Landing() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Logo />
         <nav className="flex items-center gap-2 text-sm">
+          <ThemeToggle className="mr-1" />
           <Link href="/login" className="rounded-lg px-3 py-2 text-muted hover:text-text">Sign in</Link>
           <Link href="/signup" className="rounded-lg bg-text px-3 py-2 font-medium text-bg hover:opacity-90">Start free</Link>
         </nav>
@@ -57,7 +59,7 @@ export default function Landing() {
         <section className="mt-20 grid gap-4 md:grid-cols-3" aria-label="Features">
           {FEATURES.map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-xl border border-border bg-surface/70 p-5 backdrop-blur">
-              <Icon className="size-5 text-ember" aria-hidden />
+              <Icon className="size-5 text-accent" aria-hidden />
               <h3 className="mt-3 font-medium">{title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-muted">{body}</p>
             </div>
@@ -71,7 +73,7 @@ export default function Landing() {
               Ten dimensions, from hook strength to ending, each with a one-line reason and the sentences behind it.
               They are editorial estimates to help you choose, never a promise of views.
             </p>
-            <Link href="/signup" className="mt-6 inline-flex items-center gap-2 text-sm text-ember hover:underline">
+            <Link href="/signup" className="mt-6 inline-flex items-center gap-2 text-sm text-accent hover:underline">
               Try it on your own video <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>
@@ -83,7 +85,7 @@ export default function Landing() {
             {SCORES.map(([label, v]) => (
               <div key={label}>
                 <div className="flex justify-between text-xs"><span className="text-muted">{label}</span><span>{v}</span></div>
-                <div className="mt-1 h-1.5 rounded-full bg-surface-2"><div className="h-full rounded-full bg-ember/80" style={{ width: `${v * 10}%` }} /></div>
+                <div className="mt-1 h-1.5 rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent/80" style={{ width: `${v * 10}%` }} /></div>
               </div>
             ))}
             <p className="text-xs text-faint">“Opens with a strong claim (nobody, biggest); ends on a conclusive line.”</p>

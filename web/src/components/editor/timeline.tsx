@@ -60,17 +60,17 @@ export function Timeline({ edl, t, selected, onSeek, onSelect, onPreview, onComm
             const start = starts[i];
             return (
               <div key={i} data-testid={`segment-${i}`}
-                className={`group relative h-full min-w-[6px] ${i === selected ? "bg-ember/30 ring-1 ring-inset ring-ember" : "bg-surface-2 hover:bg-border"}`}
+                className={`group relative h-full min-w-[6px] ${i === selected ? "bg-accent/30 ring-1 ring-inset ring-accent" : "bg-surface-2 hover:bg-border"}`}
                 style={{ width: pct(len) }}
                 onClick={(e) => { e.stopPropagation(); onSelect(i); seek(e); }}
                 title={`Segment ${i + 1}: source ${fmt(s.src_in)}–${fmt(s.src_out)} (${len.toFixed(1)} s), starts at ${fmt(start)}`}>
                 <span className="pointer-events-none absolute left-2 top-1 text-[10px] text-muted">{len.toFixed(1)}s</span>
                 <div role="slider" aria-label={`Trim start of segment ${i + 1}`} aria-valuenow={s.src_in} tabIndex={-1}
                   onPointerDown={(e) => startDrag(e, i, "in")}
-                  className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-ember/0 group-hover:bg-ember/60" data-testid={`trim-in-${i}`} />
+                  className="absolute inset-y-0 left-0 w-2 cursor-ew-resize bg-accent/0 group-hover:bg-accent/60" data-testid={`trim-in-${i}`} />
                 <div role="slider" aria-label={`Trim end of segment ${i + 1}`} aria-valuenow={s.src_out} tabIndex={-1}
                   onPointerDown={(e) => startDrag(e, i, "out")}
-                  className="absolute inset-y-0 right-0 w-2 cursor-ew-resize bg-ember/0 group-hover:bg-ember/60" data-testid={`trim-out-${i}`} />
+                  className="absolute inset-y-0 right-0 w-2 cursor-ew-resize bg-accent/0 group-hover:bg-accent/60" data-testid={`trim-out-${i}`} />
               </div>
             );
           })}
@@ -78,8 +78,8 @@ export function Timeline({ edl, t, selected, onSeek, onSelect, onPreview, onComm
         <div className="pointer-events-none absolute inset-y-[-4px] w-0.5 bg-text" style={{ left: pct(Math.min(t, total)) }} data-testid="playhead" />
       </div>
       <Track label="Captions" items={view.captions.words.map((w) => ({ t: w.t, d: Math.max(0.04, w.d) }))} total={total} color="bg-muted/50" thin />
-      <Track label="Titles" items={view.titles} total={total} color="bg-ember-2/70" />
-      <Track label="Zooms" items={view.effects} total={total} color="bg-ember/70" />
+      <Track label="Titles" items={view.titles} total={total} color="bg-accent-2/70" />
+      <Track label="Zooms" items={view.effects} total={total} color="bg-accent/70" />
       <Track label="B-roll" items={view.broll} total={total} color="bg-info/70" />
     </div>
   );

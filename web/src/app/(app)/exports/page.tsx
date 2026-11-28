@@ -22,12 +22,12 @@ export default function Exports() {
             <tbody className="divide-y divide-border">
               {rows.map((e) => (
                 <tr key={e.id} className="bg-bg">
-                  <td className="p-3"><Link href={`/clips/${e.clip_id}`} className="hover:text-ember">{e.title || "Clip"}</Link></td>
+                  <td className="p-3"><Link href={`/clips/${e.clip_id}`} className="hover:text-accent">{e.title || "Clip"}</Link></td>
                   <td className="p-3 text-muted">v{e.version}</td>
                   <td className="p-3 text-muted">{e.aspect} · {e.resolution}</td>
                   <td className="p-3 tabular-nums text-muted">{e.duration_s ? fmtTime(e.duration_s) : "–"}</td>
                   <td className="p-3">{e.qc_passed ? <CircleCheck className="size-4 text-ok" aria-label="QC passed" /> : <CircleAlert className="size-4 text-warn" aria-label="QC issues" />}</td>
-                  <td className="p-3 text-right">{e.url && <a href={e.url} className="inline-flex items-center gap-1 text-ember hover:underline"><Download className="size-4" aria-hidden /> MP4</a>}</td>
+                  <td className="p-3 text-right">{e.url && <a href={e.url} className="inline-flex items-center gap-1 text-accent hover:underline"><Download className="size-4" aria-hidden /> MP4</a>}</td>
                 </tr>
               ))}
             </tbody>

@@ -74,7 +74,7 @@ export default function Account() {
               {sessions.map((s) => (
                 <li key={s.id} className="flex items-center justify-between gap-3 py-2">
                   <div>
-                    <div>{device(s.user_agent)}{s.current && <span className="ml-2 text-xs text-ember">this device</span>}</div>
+                    <div>{device(s.user_agent)}{s.current && <span className="ml-2 text-xs text-accent">this device</span>}</div>
                     <div className="text-xs text-faint">signed in {new Date(s.created_at).toLocaleString()}{s.ip ? ` · ${s.ip}` : ""}</div>
                   </div>
                   <Button variant="ghost" onClick={() => revoke(s)}>{s.current ? "Sign out" : "Sign out device"}</Button>

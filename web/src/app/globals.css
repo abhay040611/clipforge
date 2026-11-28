@@ -1,22 +1,85 @@
 @import "tailwindcss";
 
-/* ClipForge AI design tokens: dark-first, warm "ember" accent. */
+/* ClipForge AI design tokens. Components only use these names, so a theme is a token swap.
+   Dark (default): deep charcoal, black surfaces, electric violet accent, subtle blue highlights.
+   Light: off-white surfaces, the same violet a step deeper for contrast.
+   Theme: html[data-theme="light" | "dark"] (set before paint by the script in layout.tsx); without it, the system's
+   prefers-color-scheme decides. Contrast pairs are checked to WCAG AA (docs/DESIGN.md). */
 :root {
-  --bg: #0b0b0f;
-  --surface: #121218;
-  --surface-2: #181820;
-  --border: #25252f;
-  --border-strong: #34343f;
-  --text: #ededf2;
-  --muted: #8d8d9c;
-  --faint: #5f5f6c;
-  --ember: #ff6b3d;
-  --ember-2: #ffb547;
-  --ember-soft: rgba(255, 107, 61, 0.12);
-  --ok: #3dd68c;
-  --warn: #ffc24b;
-  --danger: #ff5470;
-  --info: #6ea8ff;
+  --bg: #0a0a0d;
+  --surface: #111115;
+  --surface-2: #18181e;
+  --border: #24242c;
+  --border-strong: #34343e;
+  --text: #ededf3;
+  --muted: #9a9aa9;
+  --faint: #6b6b7a;
+  --accent: #8b6cff;
+  --accent-2: #4f8dff;
+  --accent-soft: rgba(139, 108, 255, 0.16);
+  /* filled controls (white text): deeper violet -> blue, >= 5.1:1 with white in both themes */
+  --accent-strong: #6a46f5;
+  --accent-2-strong: #2a62f0;
+  --on-accent: #ffffff;
+  --glow: rgba(124, 92, 255, 0.22);
+  --glow-2: rgba(79, 141, 255, 0.10);
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #fb5a74;
+  --info: #60a5fa;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -16px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f6f9;
+  --surface: #ffffff;
+  --surface-2: #f0f0f5;
+  --border: #e2e2ea;
+  --border-strong: #cdcdd8;
+  --text: #121218;
+  --muted: #5a5a6a;
+  --faint: #6e6e7e;
+  --accent: #6a46f5;
+  --accent-2: #2f6bff;
+  --accent-soft: rgba(106, 70, 245, 0.10);
+  --on-accent: #ffffff;
+  --glow: rgba(106, 70, 245, 0.14);
+  --glow-2: rgba(47, 107, 255, 0.08);
+  --grid-line: rgba(18, 18, 24, 0.045);
+  --ok: #0b875a;
+  --warn: #a15f00;
+  --danger: #d02a47;
+  --info: #2563eb;
+  --shadow: 0 1px 2px rgba(18, 18, 24, 0.06), 0 12px 32px -18px rgba(18, 18, 24, 0.18);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #f6f6f9;
+    --surface: #ffffff;
+    --surface-2: #f0f0f5;
+    --border: #e2e2ea;
+    --border-strong: #cdcdd8;
+    --text: #121218;
+    --muted: #5a5a6a;
+    --faint: #6e6e7e;
+    --accent: #6a46f5;
+    --accent-2: #2f6bff;
+    --accent-soft: rgba(106, 70, 245, 0.10);
+    --on-accent: #ffffff;
+    --glow: rgba(106, 70, 245, 0.14);
+    --glow-2: rgba(47, 107, 255, 0.08);
+    --grid-line: rgba(18, 18, 24, 0.045);
+    --ok: #0b875a;
+    --warn: #a15f00;
+    --danger: #d02a47;
+    --info: #2563eb;
+    --shadow: 0 1px 2px rgba(18, 18, 24, 0.06), 0 12px 32px -18px rgba(18, 18, 24, 0.18);
+    color-scheme: light;
+  }
 }
 
 @theme inline {
@@ -28,18 +91,18 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
-  --color-ember: var(--ember);
-  --color-ember-2: var(--ember-2);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-on-accent: var(--on-accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-2-strong: var(--accent-2-strong);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-info: var(--info);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-html {
-  color-scheme: dark;
+  --shadow-panel: var(--shadow);
 }
 
 body {
@@ -47,14 +110,15 @@ body {
   color: var(--text);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 ::selection {
-  background: var(--ember-soft);
+  background: var(--accent-soft);
 }
 
-.ember-text {
-  background: linear-gradient(100deg, var(--ember), var(--ember-2));
+.accent-text {
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -62,13 +126,25 @@ body {
 
 .grid-glow {
   background-image:
-    radial-gradient(60rem 30rem at 50% -10%, rgba(255, 107, 61, 0.16), transparent 60%),
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: auto, 48px 48px, 48px 48px;
+    radial-gradient(60rem 30rem at 50% -10%, var(--glow), transparent 60%),
+    radial-gradient(40rem 24rem at 85% 0%, var(--glow-2), transparent 60%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

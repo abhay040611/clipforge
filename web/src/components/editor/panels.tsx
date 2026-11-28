@@ -13,7 +13,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="flex items-center justify-between gap-3 text-sm"><span className="text-muted">{label}</span>{children}</label>;
 }
-const input = "w-24 rounded-md border border-border bg-bg px-2 py-1 text-right text-sm tabular-nums focus:border-ember/60 focus:outline-none";
+const input = "w-24 rounded-md border border-border bg-bg px-2 py-1 text-right text-sm tabular-nums focus:border-accent/60 focus:outline-none";
 
 export function ClipPanel({ edl, t, selected, apply, seek }: P) {
   const s = edl.segments[selected] || edl.segments[0];
@@ -33,7 +33,7 @@ export function ClipPanel({ edl, t, selected, apply, seek }: P) {
       <ul className="max-h-40 space-y-1 overflow-auto text-xs">
         {edl.segments.map((x, i) => (
           <li key={i}><button onClick={() => seek(edl.segments.slice(0, i).reduce((a, y) => a + y.src_out - y.src_in, 0))}
-            className={`w-full rounded px-2 py-1 text-left tabular-nums ${i === selected ? "bg-ember/10 text-text" : "text-muted hover:bg-surface-2"}`}>
+            className={`w-full rounded px-2 py-1 text-left tabular-nums ${i === selected ? "bg-accent/10 text-text" : "text-muted hover:bg-surface-2"}`}>
             {i + 1}. {x.src_in.toFixed(2)}–{x.src_out.toFixed(2)} s
           </button></li>
         ))}
@@ -51,7 +51,7 @@ export function CaptionsPanel({ edl, t, apply, seek }: P) {
   const styleSize = Math.round((TEMPLATE_SIZE[c.template] ?? 0.04) * OUTPUT[edl.aspect][1]); // what "style default" renders at
   return (
     <div className="space-y-4">
-      <Row label="Show captions"><input type="checkbox" checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="accent-[var(--ember)]" /></Row>
+      <Row label="Show captions"><input type="checkbox" checked={c.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="accent-[var(--accent)]" /></Row>
       <Row label="Style">
         <select aria-label="Caption style" className={`${input} w-40 text-left`} value={c.template} onChange={(e) => set({ template: e.target.value })}>
           {Object.entries(TEMPLATES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -60,23 +60,23 @@ export function CaptionsPanel({ edl, t, apply, seek }: P) {
       <Row label="Words per card"><input aria-label="Words per card" className={input} type="number" min={1} max={12} value={c.words_per_card} onChange={(e) => set({ words_per_card: Math.max(1, Math.min(12, Math.round(num(e.target.value, 3)))) })} /></Row>
       <Row label="Size">
         <span className="flex items-center gap-2">
-          <input aria-label="Caption size" type="range" min={24} max={160} value={c.font_size ?? Math.min(160, styleSize)} onChange={(e) => set({ font_size: Number(e.target.value) })} className="accent-[var(--ember)]" />
+          <input aria-label="Caption size" type="range" min={24} max={160} value={c.font_size ?? Math.min(160, styleSize)} onChange={(e) => set({ font_size: Number(e.target.value) })} className="accent-[var(--accent)]" />
           <button className="text-xs text-faint hover:text-text" onClick={() => set({ font_size: null })}>{c.font_size ? `${c.font_size}px · reset` : `style default (${styleSize}px)`}</button>
         </span>
       </Row>
       <Row label="Position (from top)">
-        <input aria-label="Caption position" type="range" min={10} max={92} value={Math.round(c.position.y * 100)} onChange={(e) => set({ position: { ...c.position, y: Number(e.target.value) / 100 } })} className="accent-[var(--ember)]" />
+        <input aria-label="Caption position" type="range" min={10} max={92} value={Math.round(c.position.y * 100)} onChange={(e) => set({ position: { ...c.position, y: Number(e.target.value) / 100 } })} className="accent-[var(--accent)]" />
       </Row>
       <div>
         <div className="mb-2 text-xs uppercase tracking-wide text-faint">Words ({c.words.length}) · click a time to jump, star to emphasise</div>
         <ol className="max-h-72 space-y-1 overflow-auto pr-1" data-testid="caption-words">
           {c.words.map((w, i) => (
-            <li key={i} className={`flex items-center gap-2 rounded px-1 ${i === activeIdx ? "bg-ember/10" : ""}`}>
+            <li key={i} className={`flex items-center gap-2 rounded px-1 ${i === activeIdx ? "bg-accent/10" : ""}`}>
               <button className="w-12 shrink-0 text-left text-[10px] tabular-nums text-faint hover:text-text" onClick={() => seek(w.t)}>{w.t.toFixed(2)}</button>
-              <input aria-label={`Caption word ${i + 1}`} className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-sm hover:border-border focus:border-ember/60 focus:outline-none"
+              <input aria-label={`Caption word ${i + 1}`} className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 py-0.5 text-sm hover:border-border focus:border-accent/60 focus:outline-none"
                 value={w.text} maxLength={64}
                 onChange={(e) => { const words = c.words.slice(); words[i] = { ...w, text: e.target.value || " " }; set({ words }); }} />
-              <button aria-label={w.emph ? "Remove emphasis" : "Emphasise"} className={w.emph ? "text-ember-2" : "text-faint hover:text-text"}
+              <button aria-label={w.emph ? "Remove emphasis" : "Emphasise"} className={w.emph ? "text-accent-2" : "text-faint hover:text-text"}
                 onClick={() => { const words = c.words.slice(); words[i] = { ...w, emph: !w.emph }; set({ words }); }}>★</button>
             </li>
           ))}
@@ -92,7 +92,7 @@ export function FormatPanel({ edl, apply, srcW, srcH }: P & { srcW: number; srcH
     <div className="grid grid-cols-2 gap-2">
       {opts.map(([a, label]) => (
         <button key={a} onClick={() => apply(setAspect(edl, a, srcW, srcH))} data-testid={`aspect-${a}`}
-          className={`rounded-lg border p-3 text-left ${edl.aspect === a ? "border-ember bg-ember/10" : "border-border hover:border-border-strong"}`}>
+          className={`rounded-lg border p-3 text-left ${edl.aspect === a ? "border-accent bg-accent/10" : "border-border hover:border-border-strong"}`}>
           <div className="font-medium">{a}</div><div className="text-xs text-muted">{label}</div>
         </button>
       ))}
@@ -134,7 +134,7 @@ export function TextPanel({ edl, t, apply }: P) {
         {edl.effects.map((x, i) => (
           <div key={i} className="flex items-center gap-2 text-xs text-muted">
             <span className="tabular-nums">{x.t.toFixed(1)} s</span>
-            <input aria-label={`Zoom ${i + 1} strength`} type="range" min={100} max={200} value={Math.round(x.scale * 100)} onChange={(e) => { const effects = edl.effects.slice(); effects[i] = { ...x, scale: Number(e.target.value) / 100 }; apply({ ...edl, effects }); }} className="flex-1 accent-[var(--ember)]" />
+            <input aria-label={`Zoom ${i + 1} strength`} type="range" min={100} max={200} value={Math.round(x.scale * 100)} onChange={(e) => { const effects = edl.effects.slice(); effects[i] = { ...x, scale: Number(e.target.value) / 100 }; apply({ ...edl, effects }); }} className="flex-1 accent-[var(--accent)]" />
             <span className="w-10 tabular-nums">{x.scale.toFixed(2)}×</span>
             <button aria-label={`Delete zoom ${i + 1}`} className="text-danger" onClick={() => apply({ ...edl, effects: edl.effects.filter((_, k) => k !== i) })}><Trash2 className="size-4" /></button>
           </div>
@@ -164,7 +164,7 @@ function AssetUpload({ kind, onDone }: { kind: "music" | "broll"; onDone: (a: As
   return (
     <div className="space-y-2 rounded-lg border border-dashed border-border p-3 text-xs">
       <label className="flex items-start gap-2 text-muted">
-        <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-0.5 accent-[var(--ember)]" />
+        <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-0.5 accent-[var(--accent)]" />
         I own this {kind === "music" ? "music" : "footage"} or have a licence to use it.
       </label>
       <input type="file" accept={accept} disabled={!rights || busy} aria-label={`Upload ${kind}`} onChange={(e) => pick(e.target.files?.[0], null)} className="text-muted file:mr-2 file:rounded file:border-0 file:bg-surface-2 file:px-2 file:py-1 file:text-text" />
@@ -179,8 +179,8 @@ export function AudioPanel({ edl, apply, music, onAsset }: P & { music: Asset[];
   const set = (patch: Partial<EDL["audio"]>) => apply({ ...edl, audio: { ...a, ...patch } });
   return (
     <div className="space-y-4">
-      <Row label="Voice cleanup"><input type="checkbox" checked={a.enhance} onChange={(e) => set({ enhance: e.target.checked })} className="accent-[var(--ember)]" /></Row>
-      <Row label="Noise reduction"><input type="checkbox" checked={a.denoise} onChange={(e) => set({ denoise: e.target.checked })} className="accent-[var(--ember)]" /></Row>
+      <Row label="Voice cleanup"><input type="checkbox" checked={a.enhance} onChange={(e) => set({ enhance: e.target.checked })} className="accent-[var(--accent)]" /></Row>
+      <Row label="Noise reduction"><input type="checkbox" checked={a.denoise} onChange={(e) => set({ denoise: e.target.checked })} className="accent-[var(--accent)]" /></Row>
       <Row label="Loudness target">
         <select aria-label="Loudness target" className={`${input} w-40 text-left`} value={a.target_lufs} onChange={(e) => set({ target_lufs: Number(e.target.value) })}>
           <option value={-14}>-14 LUFS (social)</option><option value={-16}>-16 LUFS (podcast)</option><option value={-12}>-12 LUFS (loud)</option>
@@ -195,8 +195,8 @@ export function AudioPanel({ edl, apply, music, onAsset }: P & { music: Asset[];
         </select>
         {a.music && (
           <>
-            <Row label={`Music level (${a.music.gain_db} dB)`}><input aria-label="Music level" type="range" min={-40} max={-6} value={a.music.gain_db} onChange={(e) => set({ music: { ...a.music!, gain_db: Number(e.target.value) } })} className="accent-[var(--ember)]" /></Row>
-            <Row label="Lower music under speech"><input type="checkbox" checked={a.music.duck} onChange={(e) => set({ music: { ...a.music!, duck: e.target.checked } })} className="accent-[var(--ember)]" /></Row>
+            <Row label={`Music level (${a.music.gain_db} dB)`}><input aria-label="Music level" type="range" min={-40} max={-6} value={a.music.gain_db} onChange={(e) => set({ music: { ...a.music!, gain_db: Number(e.target.value) } })} className="accent-[var(--accent)]" /></Row>
+            <Row label="Lower music under speech"><input type="checkbox" checked={a.music.duck} onChange={(e) => set({ music: { ...a.music!, duck: e.target.checked } })} className="accent-[var(--accent)]" /></Row>
           </>
         )}
         <AssetUpload kind="music" onDone={(m) => { onAsset(m); set({ music: { asset_id: m.id, license: "user_upload", gain_db: -18, duck: true } }); }} />

@@ -75,13 +75,13 @@ export default function UploadPage() {
             tabIndex={0}
             aria-label="Choose a video file"
             className={`grid min-h-64 cursor-pointer place-items-center rounded-2xl border-2 border-dashed p-8 text-center transition ${
-              drag ? "border-ember bg-ember/5" : "border-border hover:border-border-strong"
+              drag ? "border-accent bg-accent/5" : "border-border hover:border-border-strong"
             }`}
           >
             <input ref={input} type="file" accept={ACCEPT} className="hidden" data-testid="file-input" onChange={(e) => pick(e.target.files?.[0])} />
             {file ? (
               <div className="space-y-2">
-                <Film className="mx-auto size-8 text-ember" aria-hidden />
+                <Film className="mx-auto size-8 text-accent" aria-hidden />
                 <div className="font-medium">{file.name}</div>
                 <div className="text-sm text-muted">{fmtBytes(file.size)}</div>
               </div>

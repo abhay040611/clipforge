@@ -72,7 +72,7 @@ export default function Billing() {
       await loadRazorpay();
       new window.Razorpay!({
         key: r.key_id, subscription_id: r.subscription_id, name: r.name, description: r.description, prefill: r.prefill,
-        theme: { color: "#ff6b3d" },
+        theme: { color: "#6a46f5" },
         handler: () => { setWaiting(true); setMsg({ tone: "info", text: "Payment submitted. Waiting for Razorpay to confirm…" }); },
       }).open();
     } catch (e) {
@@ -139,7 +139,7 @@ export default function Billing() {
           const price = p.prices.find((x) => x.provider === (active?.provider || provider) && x.interval === interval);
           const isCurrent = sub.plan.code === p.code;
           return (
-            <Card key={p.code} className={`flex flex-col gap-4 ${isCurrent ? "border-ember" : ""}`}>
+            <Card key={p.code} className={`flex flex-col gap-4 ${isCurrent ? "border-accent" : ""}`}>
               <div>
                 <div className="font-medium">{p.name}</div>
                 <div className="mt-2 text-2xl font-semibold">
@@ -153,7 +153,7 @@ export default function Billing() {
                 <li className="flex gap-2"><Check className="size-4 text-ok" />Up to {p.limits.max_clips_per_job} clips per video</li>
               </ul>
               <div className="mt-auto">
-                {isCurrent ? <Badge tone="ember">Current plan</Badge>
+                {isCurrent ? <Badge tone="accent">Current plan</Badge>
                   : p.code === "free" ? null
                   : active ? <Button variant="secondary" className="w-full" loading={busy === p.code} disabled={!price?.available} onClick={() => change(p)}>Switch to {p.name}</Button>
                   : <Button className="w-full" loading={busy === p.code} disabled={!price?.available || !user.email_verified} onClick={() => subscribe(p)} data-testid={`subscribe-${p.code}`}><CreditCard className="size-4" /> Choose {p.name}</Button>}
@@ -171,7 +171,7 @@ export default function Billing() {
             <li key={i.id} className="flex items-center justify-between bg-surface px-4 py-3 text-sm">
               <span className="flex items-center gap-2"><FileText className="size-4 text-faint" />{i.number}</span>
               <span className="text-muted">{new Date(i.issued_at).toLocaleDateString()} · {money(i.amount_minor, i.currency)}</span>
-              <a href={`/api/v1/billing/invoices/${i.id}`} target="_blank" rel="noreferrer" className="text-ember hover:underline">View</a>
+              <a href={`/api/v1/billing/invoices/${i.id}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">View</a>
             </li>
           ))}
         </ul>

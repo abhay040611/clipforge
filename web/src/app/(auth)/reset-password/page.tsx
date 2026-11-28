@@ -30,7 +30,7 @@ export default function Reset() {
       {done ? (
         <div className="space-y-4">
           <Notice tone="ok">Password changed. You&apos;ve been signed out everywhere else.</Notice>
-          <Link href="/login" className="block text-center text-sm text-ember hover:underline">Sign in</Link>
+          <Link href="/login" className="block text-center text-sm text-accent hover:underline">Sign in</Link>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">

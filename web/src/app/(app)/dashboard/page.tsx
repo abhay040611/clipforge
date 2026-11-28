@@ -55,7 +55,7 @@ export default function Dashboard() {
               <Link key={j.id} href={j.project_id ? `/projects/${j.project_id}` : "/projects"} className="block rounded-lg border border-border p-3 hover:border-border-strong">
                 <div className="mb-2 flex items-center justify-between text-sm">
                   <span>{KIND[j.kind] || j.kind}</span>
-                  <Badge tone={j.status === "running" ? "ember" : "neutral"}>{j.status}</Badge>
+                  <Badge tone={j.status === "running" ? "accent" : "neutral"}>{j.status}</Badge>
                 </div>
                 <Progress value={j.progress} label={STAGE_LABELS[j.stage || "queued"] || j.stage || ""} />
               </Link>

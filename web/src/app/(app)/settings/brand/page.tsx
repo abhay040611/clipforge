@@ -40,7 +40,7 @@ export default function BrandSettings() {
         <Select label="Caption script" value={b.language_mode} onChange={(v) => setB({ ...b, language_mode: v })}
           options={{ source: "As spoken (Hindi stays Devanagari)", hinglish_latin: "Hinglish in Latin script" }} />
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={b.captions} onChange={(e) => setB({ ...b, captions: e.target.checked })} className="accent-[var(--ember)]" />
+          <input type="checkbox" checked={b.captions} onChange={(e) => setB({ ...b, captions: e.target.checked })} className="accent-[var(--accent)]" />
           Add captions (turn off if your videos already have them burned in)
         </label>
         <Button onClick={save} loading={busy}>Save defaults</Button>

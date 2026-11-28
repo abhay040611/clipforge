@@ -108,7 +108,7 @@ export default function ClipPage() {
                 <li>{clip.edl.effects.length} punch-in zoom{clip.edl.effects.length === 1 ? "" : "s"}</li>
               </ul>
             )}
-            <Link href={`/clips/${id}/edit`} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-ember to-ember-2 px-4 py-2 text-sm font-semibold text-black hover:brightness-110" data-testid="open-editor">
+            <Link href={`/clips/${id}/edit`} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-accent-strong to-accent-2-strong px-4 py-2 text-sm font-semibold text-on-accent hover:brightness-110" data-testid="open-editor">
               <Scissors className="size-4" aria-hidden /> Open editor
             </Link>
           </Card>
@@ -122,7 +122,7 @@ export default function ClipPage() {
             <ul className="mt-3 space-y-1.5 text-sm">
               {clip.versions.map((v) => (
                 <li key={v.version} className="flex items-center justify-between">
-                  <span>v{v.version} <Badge tone={v.author === "ai" ? "info" : "ember"}>{v.author === "ai" ? "AI edit" : "Your edit"}</Badge></span>
+                  <span>v{v.version} <Badge tone={v.author === "ai" ? "info" : "accent"}>{v.author === "ai" ? "AI edit" : "Your edit"}</Badge></span>
                   <span className="text-xs text-faint">{new Date(v.created_at).toLocaleString()}</span>
                 </li>
               ))}

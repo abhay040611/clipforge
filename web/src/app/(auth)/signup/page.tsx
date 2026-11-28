@@ -28,7 +28,7 @@ export default function Signup() {
 
   if (sent) {
     return (
-      <AuthCard title="Check your email" footer={<Link href="/login" className="text-ember hover:underline">Back to sign in</Link>}>
+      <AuthCard title="Check your email" footer={<Link href="/login" className="text-accent hover:underline">Back to sign in</Link>}>
         <div className="flex gap-3 text-sm text-muted">
           <CircleCheck className="size-5 shrink-0 text-ok" aria-hidden />
           <p>We sent a confirmation link to <span className="text-text">{form.email}</span>. Open it to activate your account and get your free credits.</p>
@@ -39,7 +39,7 @@ export default function Signup() {
 
   return (
     <AuthCard title="Create your account" sub="30 free credits when you confirm your email."
-      footer={<>Already have an account? <Link href="/login" className="text-ember hover:underline">Sign in</Link></>}>
+      footer={<>Already have an account? <Link href="/login" className="text-accent hover:underline">Sign in</Link></>}>
       <form onSubmit={submit} className="space-y-4">
         {error && <Notice tone="danger">{error}</Notice>}
         <Field label="Name (optional)" autoComplete="name" value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />

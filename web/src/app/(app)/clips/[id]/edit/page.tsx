@@ -181,7 +181,7 @@ export default function Editor() {
           <div className="flex overflow-x-auto border-b border-border" role="tablist">
             {TABS.map((x) => (
               <button key={x} role="tab" aria-selected={tab === x} onClick={() => setTab(x)}
-                className={`shrink-0 px-3 py-2.5 text-sm ${tab === x ? "border-b-2 border-ember text-text" : "text-muted hover:text-text"}`}>{x}</button>
+                className={`shrink-0 px-3 py-2.5 text-sm ${tab === x ? "border-b-2 border-accent text-text" : "text-muted hover:text-text"}`}>{x}</button>
             ))}
           </div>
           <div className="max-h-[60vh] overflow-auto p-4">

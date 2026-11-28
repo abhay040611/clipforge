@@ -15,7 +15,7 @@ export function AdminTabs() {
     <nav className="mb-6 flex gap-1 border-b border-border text-sm" aria-label="Admin sections">
       {TABS.map((t) => (
         <Link key={t.href} href={t.href}
-          className={`-mb-px border-b-2 px-3 py-2 ${path === t.href ? "border-ember text-text" : "border-transparent text-muted hover:text-text"}`}>
+          className={`-mb-px border-b-2 px-3 py-2 ${path === t.href ? "border-accent text-text" : "border-transparent text-muted hover:text-text"}`}>
           {t.label}
         </Link>
       ))}

@@ -19,7 +19,7 @@ export default function Forgot() {
   };
 
   return (
-    <AuthCard title="Reset your password" footer={<Link href="/login" className="text-ember hover:underline">Back to sign in</Link>}>
+    <AuthCard title="Reset your password" footer={<Link href="/login" className="text-accent hover:underline">Back to sign in</Link>}>
       {done ? (
         <Notice tone="ok">If an account exists for that email, a reset link is on its way. It expires in 30 minutes.</Notice>
       ) : (

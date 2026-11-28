@@ -25,7 +25,7 @@ function Bars({ title, points, days, unit }: { title: string; points: Point[]; d
       <h2 className="mb-3 text-sm font-medium">{title}</h2>
       <div className="flex h-28 items-end gap-px" role="img" aria-label={`${title}, last ${days} days`}>
         {series.map((s) => (
-          <div key={s.key} title={`${s.key}: ${s.value} ${unit}`} className="flex-1 rounded-t-sm bg-ember/80"
+          <div key={s.key} title={`${s.key}: ${s.value} ${unit}`} className="flex-1 rounded-t-sm bg-accent/80"
             style={{ height: `${s.value ? Math.max(4, (s.value / max) * 100) : 0}%` }} />
         ))}
       </div>
