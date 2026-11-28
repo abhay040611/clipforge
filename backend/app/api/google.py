@@ -18,7 +18,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DB
 
-from app.api.auth import find_user, grant_signup_credits
+from app.api.auth import find_user, grant_signup_credits, revoke_all_sessions
 from app.api.deps import client_ip, now, start_session
 from app.core import ratelimit
 from app.core.config import get_settings
@@ -105,9 +105,18 @@ def callback(request: Request, code: str = "", state: str = "", db: DB = Depends
         grant_signup_credits(db, user)
         audit(db, "auth.signup", user.id, "user", user.id, ip, method="google")
     if not link:
-        # Google verified the address, so linking to an existing account with the same email is safe
+        if user.email_verified_at is None:
+            # Pre-account hijacking guard: anyone can sign up with someone else's email and a password of their
+            # choosing, then wait for the real owner to sign in with Google. An unverified account's existing
+            # credentials were never proven to belong to this person, so they're discarded before linking.
+            had_password = user.password_hash is not None
+            user.password_hash = None
+            revoke_all_sessions(db, user.id)
+            audit(db, "auth.unverified_credentials_cleared", user.id, "user", user.id, ip, had_password=had_password)
         db.add(OAuthAccount(user_id=user.id, provider="google", provider_subject=claims["sub"]))
-        user.email_verified_at = user.email_verified_at or now()
+        if user.email_verified_at is None:
+            user.email_verified_at = now()
+            grant_signup_credits(db, user)
         audit(db, "auth.oauth_linked", user.id, "user", user.id, ip, provider="google")
     resp = RedirectResponse(f"{s.app_base_url}/dashboard", status_code=302)
     start_session(db, user, request, resp)

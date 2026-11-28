@@ -218,3 +218,28 @@ def test_signup_credits_granted_once_on_verification(migrated):
         grant_signup_credits(db, db.get(User, uid))
         db.commit()
     assert c.get("/api/v1/credits").json()["available"] == 30
+
+
+def test_google_cannot_inherit_an_attackers_unverified_account(monkeypatch, migrated):
+    """Security review finding (pre-account hijacking): an attacker signs up with the victim's email and a known
+    password and never verifies it; when the victim signs in with Google, the attacker's password must stop working."""
+    attacker = client()
+    signup(attacker, "olga@example.com", password="Attacker-Chosen-Pass-1", verify=False)
+    assert login(attacker, "olga@example.com", "Attacker-Chosen-Pass-1").status_code == 200  # unverified login works
+    assert attacker.get("/api/v1/me").status_code == 200
+    victim, r = _google_flow(monkeypatch)  # Google account for olga@example.com
+    assert r.status_code == 302
+    me = victim.get("/api/v1/me").json()
+    assert me["email_verified"] and not me["has_password"]
+    assert attacker.get("/api/v1/me").status_code == 401                              # attacker's session revoked
+    assert login(client(), "olga@example.com", "Attacker-Chosen-Pass-1").status_code == 401  # password gone
+    assert victim.get("/api/v1/credits").json()["available"] == 30
+    assert sql(migrated, "SELECT count(*) FROM audit_logs WHERE action='auth.unverified_credentials_cleared'")[0][0] == 1
+
+
+def test_google_links_to_a_verified_account_and_keeps_its_password(monkeypatch):
+    owner = client()
+    signup(owner, "olga@example.com")  # verified
+    victim, r = _google_flow(monkeypatch)
+    assert r.status_code == 302 and victim.get("/api/v1/me").json()["has_password"]
+    assert login(client(), "olga@example.com").status_code == 200
