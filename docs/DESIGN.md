@@ -1,6 +1,6 @@
 # ClipForge AI — design system (cloud migration M6, first pass)
 
-Status: **proposal on branch `cloud/m6-design`, waiting for the founder's sign-off.** Not deployed.
+Status: **approved by the founder on 2026-11-28** (branch `cloud/m6-design`); running on the staging site.
 
 ## Identity
 Professional creative software, not a toy: deep charcoal canvas, black surfaces separated by 1-px borders, one
