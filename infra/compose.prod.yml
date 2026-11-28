@@ -20,10 +20,11 @@ x-backend: &backend
     REDIS_HOST: redis
     REDIS_PORT: "6379"
     S3_ENDPOINT: http://objectstore:8333
-    S3_PUBLIC_ENDPOINT: https://${STORAGE_HOST}:${STORAGE_PORT:-443}
-    APP_BASE_URL: https://${APP_HOST}:${APP_PORT:-443}
-    API_BASE_URL: https://${APP_HOST}:${APP_PORT:-443}
-    CORS_ORIGINS: '["https://${APP_HOST}:${APP_PORT:-443}"]'
+    # PUBLIC_URL (optional): the address users actually open, e.g. a tunnel; storage is then served on the same address
+    S3_PUBLIC_ENDPOINT: ${PUBLIC_URL:-https://${STORAGE_HOST}:${STORAGE_PORT:-443}}
+    APP_BASE_URL: ${PUBLIC_URL:-https://${APP_HOST}:${APP_PORT:-443}}
+    API_BASE_URL: ${PUBLIC_URL:-https://${APP_HOST}:${APP_PORT:-443}}
+    CORS_ORIGINS: '["${PUBLIC_URL:-https://${APP_HOST}:${APP_PORT:-443}}"]'
     COOKIE_SECURE: "true"
     QUEUE_MODE: celery
     BROKER_DB: "1"
@@ -139,10 +140,12 @@ services:
   proxy:  # TLS termination. TLS_ISSUER: an email (Let's Encrypt via ACME) or "internal" (staging: Caddy's own CA)
     image: caddy:2.11.9-alpine
     restart: unless-stopped
-    ports: ["${APP_PORT:-443}:${APP_PORT:-443}", "${STORAGE_PORT:-443}:${STORAGE_PORT:-443}", "${HTTP_PORT:-80}:80"]
+    ports: ["${APP_PORT:-443}:${APP_PORT:-443}", "${STORAGE_PORT:-443}:${STORAGE_PORT:-443}", "${HTTP_PORT:-80}:80",
+            "127.0.0.1:${TUNNEL_PORT:-8090}:8090"]  # tunnel entrance: plain HTTP, this machine only
     environment:
       APP_SITE: ${APP_HOST}:${APP_PORT:-443}
       STORAGE_SITE: ${STORAGE_HOST}:${STORAGE_PORT:-443}
+      S3_BUCKET: ${S3_BUCKET:-clipforge-media}
       TLS_ISSUER: ${TLS_ISSUER:?set TLS_ISSUER (email for Let's Encrypt, or internal)}
     volumes: ["./prod/Caddyfile:/etc/caddy/Caddyfile:ro", "caddydata:/data", "caddyconfig:/config"]
     networks: [internal, edge]

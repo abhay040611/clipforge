@@ -55,3 +55,30 @@
 		format json
 	}
 }
+
+# Tunnel entrance (e.g. a Cloudflare tunnel; published on 127.0.0.1 only). The tunnel terminates HTTPS at its edge and
+# keeps the public Host header, so presigned storage URLs signed for PUBLIC_URL verify here. App and storage share one
+# address: the bucket's path goes to the object store, /api to the API, the rest to the web app.
+http://:8090 {
+	import security_headers
+	handle /{$S3_BUCKET}/* {
+		reverse_proxy objectstore:8333 {
+			flush_interval -1
+		}
+	}
+	handle /api/* {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+	log {
+		output stdout
+		format json
+	}
+}
