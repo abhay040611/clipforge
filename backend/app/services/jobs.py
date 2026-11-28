@@ -337,6 +337,7 @@ def make_proxy(asset_id) -> dict:
     """Editor proxy for a source (background worker task after analysis; see app/pipeline/proxy.py).
     Idempotent; never raises: a missing proxy only means the editor streams the original. No credits charged."""
     from app.pipeline import proxy
+    dbs.engine()  # a fresh worker process may get this task before any job (found in the staging deploy)
     with dbs._factory() as db:
         asset = db.get(MediaAsset, asset_id)
         if not asset or asset.upload_status != "validated" or (asset.probe or {}).get("proxy", {}).get("key"):

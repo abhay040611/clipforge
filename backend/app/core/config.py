@@ -32,6 +32,7 @@ class Settings(BaseSettings):
 
     # --- object storage (S3 API)
     s3_endpoint: str | None = None  # None -> derived from s3_port for local dev
+    s3_public_endpoint: str | None = None  # address browsers use for presigned URLs (None = s3_endpoint)
     s3_port: int = 58333
     s3_region: str = "us-east-1"
     s3_access_key: SecretStr = SecretStr("")
@@ -44,6 +45,10 @@ class Settings(BaseSettings):
     api_base_url: str = "http://localhost:8000"
     cors_origins: list[str] = ["http://localhost:3000"]
     cookie_secure: bool = False  # MUST be true in production (HTTPS)
+    # --- monitoring (Phase 12)
+    metrics_token: SecretStr = SecretStr("")  # if set, GET /metrics needs "Authorization: Bearer <token>"
+    sentry_dsn: SecretStr = SecretStr("")     # Sentry-protocol error reporting (Sentry, GlitchTip); empty = off
+    release: str = ""                         # version tag reported with errors (set by the image build)
     session_ttl_days: int = 14
 
     # --- auth policy
@@ -92,6 +97,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str | None = None
     smtp_password: SecretStr = SecretStr("")
+    smtp_ca_file: str | None = None  # extra CA bundle for the SMTP server's certificate (private CA)
 
     # --- Google OAuth (disabled unless both are set)
     google_client_id: str | None = None

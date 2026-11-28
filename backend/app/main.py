@@ -11,6 +11,9 @@ from app.core.config import get_settings
 from app.db import session as dbs
 
 settings = get_settings()
+from app.core import observability  # noqa: E402
+
+observability.init_errors("api")
 app = FastAPI(title="ClipForge AI API", version="0.3.0",
               docs_url=None if settings.env == "production" else "/api/docs",
               openapi_url=None if settings.env == "production" else "/api/openapi.json")
@@ -78,6 +81,15 @@ app.add_middleware(BodyLimit)
 
 for r in (auth.router, auth.me_router, google.router, projects.router, jobs.router, clips.router, account.router, billing.router, admin.router, admin_ops.router):
     app.include_router(r)
+
+
+app.middleware("http")(observability.middleware)
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics(request: Request):
+    """Prometheus scrape (internal network only; the reverse proxy does not route it)."""
+    return observability.metrics_response(request)
 
 
 @app.get("/api/v1/health", tags=["system"])

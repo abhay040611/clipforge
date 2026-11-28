@@ -15,8 +15,9 @@ from app.editing.translit import has_devanagari
 
 # ASS colours are &HAABBGGRR
 WHITE, BLACK, YELLOW, ACCENT, SOFT = "&H00FFFFFF", "&H00000000", "&H0000E6FF", "&H0055D7FF", "&H80000000"
-LATIN_BOLD = "Arial Black"
-LATIN = "Arial"
+# Linux images (infra/docker) ship Liberation Sans (Arial's metrics; styles use the Bold flag) instead of Arial
+LATIN_BOLD = "Arial Black" if os.name == "nt" else "Liberation Sans"
+LATIN = "Arial" if os.name == "nt" else "Liberation Sans"
 DEVANAGARI = "Nirmala UI" if os.name == "nt" else "Noto Sans Devanagari"
 
 TEMPLATES = {

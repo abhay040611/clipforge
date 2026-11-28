@@ -321,7 +321,7 @@ def complete_upload(asset_id: uuid.UUID, request: Request, body: CompleteIn | No
     allowed_demuxers = ("mp3", "wav", "aac", "mov") if asset.kind == "music" else ("mov", "matroska", "avi")
     if demuxer not in allowed_demuxers:
         reject("This file isn't a readable audio file." if asset.kind == "music" else "This file isn't a readable video.")
-    info = summarize_probe(ffprobe_url(storage.presign_get(asset.storage_key), demuxer) or {}, asset.kind)
+    info = summarize_probe(ffprobe_url(storage.presign_get(asset.storage_key, internal=True), demuxer) or {}, asset.kind)
     if not info:
         reject("This file isn't a readable audio file." if asset.kind == "music" else "This file isn't a readable video.")
     if info["duration_s"] <= 0 or info["duration_s"] > s.max_source_seconds:

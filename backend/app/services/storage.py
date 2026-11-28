@@ -10,18 +10,34 @@ from botocore.exceptions import ClientError
 from app.core.config import get_settings
 
 _s3 = None
+_signer = None
+
+
+def _client(endpoint: str):
+    s = get_settings()
+    return boto3.client("s3", endpoint_url=endpoint, region_name=s.s3_region,
+                        aws_access_key_id=s.s3_access_key.get_secret_value(),
+                        aws_secret_access_key=s.s3_secret_key.get_secret_value(),
+                        config=Config(signature_version="s3v4", s3={"addressing_style": "path"},
+                                      connect_timeout=3, read_timeout=30, retries={"max_attempts": 2}))
 
 
 def s3():
+    """Client for the servers' own storage calls (internal endpoint, e.g. http://objectstore:8333 in compose)."""
     global _s3
     if _s3 is None:
-        s = get_settings()
-        _s3 = boto3.client("s3", endpoint_url=s.s3_url, region_name=s.s3_region,
-                           aws_access_key_id=s.s3_access_key.get_secret_value(),
-                           aws_secret_access_key=s.s3_secret_key.get_secret_value(),
-                           config=Config(signature_version="s3v4", s3={"addressing_style": "path"},
-                                         connect_timeout=3, read_timeout=30, retries={"max_attempts": 2}))
+        _s3 = _client(get_settings().s3_url)
     return _s3
+
+
+def signer():
+    """Client that only signs URLs for browsers: a presigned URL is bound to its host, so it must be signed for the
+    public storage address (S3_PUBLIC_ENDPOINT, e.g. https://storage.example.com). Defaults to the internal one."""
+    global _signer
+    if _signer is None:
+        s = get_settings()
+        _signer = _client(s.s3_public_endpoint) if s.s3_public_endpoint else s3()
+    return _signer
 
 
 def bucket() -> str:
@@ -47,8 +63,9 @@ def create_multipart(key: str, content_type: str) -> str:
 
 
 def presign_part(key: str, upload_id: str, n: int) -> str:
-    return s3().generate_presigned_url("upload_part", Params={"Bucket": bucket(), "Key": key, "UploadId": upload_id,
-                                                              "PartNumber": n}, ExpiresIn=get_settings().presign_ttl_s)
+    return signer().generate_presigned_url("upload_part", Params={"Bucket": bucket(), "Key": key,
+                                                                  "UploadId": upload_id, "PartNumber": n},
+                                           ExpiresIn=get_settings().presign_ttl_s)
 
 
 def list_parts(key: str, upload_id: str) -> list[dict]:
@@ -78,16 +95,18 @@ def new_key(user_id: uuid.UUID, kind: str, ext: str) -> str:
 
 
 def presign_put(key: str, content_type: str) -> str:
-    return s3().generate_presigned_url("put_object", Params={"Bucket": bucket(), "Key": key,
+    return signer().generate_presigned_url("put_object", Params={"Bucket": bucket(), "Key": key,
                                                              "ContentType": content_type},
                                        ExpiresIn=get_settings().presign_ttl_s)
 
 
-def presign_get(key: str, download_name: str | None = None) -> str:
+def presign_get(key: str, download_name: str | None = None, internal: bool = False) -> str:
+    """internal=True: a URL for the servers themselves (e.g. ffprobe of an upload), signed for the internal host."""
     params = {"Bucket": bucket(), "Key": key}
     if download_name:
         params["ResponseContentDisposition"] = f'attachment; filename="{download_name}"'
-    return s3().generate_presigned_url("get_object", Params=params, ExpiresIn=get_settings().presign_ttl_s)
+    return (s3() if internal else signer()).generate_presigned_url("get_object", Params=params,
+                                                                   ExpiresIn=get_settings().presign_ttl_s)
 
 
 def head(key: str) -> dict | None:

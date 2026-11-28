@@ -4,6 +4,46 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 12 — 2026-11-28 (branch `saas/phase-12-deploy`)
+
+**Exit test: staging deploy from a clean state following `DEPLOYMENT.md`.** On this machine (Docker Desktop + WSL2,
+RTX 3050), not a separate server: images built from the repository, then DEPLOYMENT.md "Staging on one machine"
+steps 2–5 run as written, starting with no staging containers, volumes or secrets. The deploy was repeated from zero
+after every fix; the final run:
+
+| # | Check | Result |
+|---|---|---|
+| 1 | `make_env.py` (random secrets) → `compose up -d --wait` | `migrate` ran and exited 0, all 13 long-running services up, health-checked ones healthy, in **38 s** (images already built) |
+| 2 | **Staging smoke test** (`infra/staging/smoke.py`, through the TLS proxy, certificate verified) | **PASS 32/32** in 75 s (`docs/staging-smoke-phase12.json`) |
+| | TLS refused without the staging CA; HTTPS landing page; HSTS; CSP with the public storage origin; no Server header; HTTP → HTTPS 308; health; API docs 404; `/metrics` not exposed | pass |
+| | Signup → verification email over **real SMTP + verified STARTTLS** to the sink → link on the public HTTPS address → verify → login; session cookie Secure + HttpOnly; first admin via `app.cli make-admin` | pass |
+| | Presigned upload URL on the public storage address → 21 MB upload over HTTPS → API validates it (ffprobe over the internal URL) → analysis **on the GPU worker (cuda)** → moments chained → automatic edit + render, QC PASS → 1080×1920 H.264 export downloaded over HTTPS → SRT → editor proxy (960×540) made in the background | pass |
+| | Admin health (database, Redis, storage, disk, ffmpeg, both workers); render worker uses **NVENC inside its container**; Prometheus scrapes job metrics, target up, 9 alert rules loaded, none firing; Grafana dashboard provisioned; database backup (SHA-256) → **restore into a fresh database matches** (schema revision, credit balances = ledger) | pass |
+| 3 | Captions in the container render with the Linux fonts (frame checked by eye) | bold Liberation Sans, emphasis colour, outline |
+| 4 | `pg_restore` 16 on a dump from the image's `pg_dump` 17 | refused ("unsupported version 1.16"), so the runbook restores with `app.cli restore` (checked) |
+| 5 | Images | backend 2.1 GB, backend-gpu 5.7 GB, web 0.4 GB; non-root (uid 10001 / node); ffmpeg 7.1 with NVENC + libass |
+| 6 | New tests: SMTP (2), observability (4) | **PASS 6/6** |
+| 7 | Backend suite | **PASS 200/200** (7.8 min) |
+| 8 | Browser suite | **PASS 8/8** |
+| 9 | Web build/tsc/lint; EDL unit; engine; `pip-audit`; `npm audit` | clean; 9/9; 16/16; no known vulnerabilities; 0 vulnerabilities |
+
+**Found and fixed by the staging deploy (none of these showed up in the unit or browser tests):**
+1. SMTP STARTTLS did not verify the server certificate (security; now verified, with tests).
+2. An inline comment after an empty value in the env template became the value (`SENTRY_DSN=  # …`) and crashed the
+   API at start; comments moved to their own lines, and a malformed DSN now turns error reporting off instead.
+3. Prometheus/Grafana ports were never published (a port on an internal-only Docker network isn't); moved to the edge
+   network, still bound to 127.0.0.1. Grafana's background plugin downloads turned off.
+4. Postgres client 17 vs server 16: restore replayed an unknown setting; `app.cli restore` drops only that setting
+   and stops on any other error.
+5. The editor-proxy task failed in a fresh worker process (database not initialised there); fixed.
+6. NVENC needs the NVIDIA runtime's `video` capability (not exposed by default); set on both workers.
+7. Presigned URLs must be signed for the public storage address, not the internal one (`S3_PUBLIC_ENDPOINT`).
+
+**Not done:** deploy on a real server with a real domain and Let's Encrypt; Kubernetes manifests; Alertmanager
+(rules are evaluated, nothing delivers alerts yet); off-machine media backup; load test; external penetration test.
+
+---
+
 ## Phase 11 — 2026-11-28 (branch `saas/phase-11-performance`)
 
 Machine: one laptop, RTX 3050 6 GB Laptop GPU, 16 CPU threads, local storage. **Before** = the Phase 10 commit run in

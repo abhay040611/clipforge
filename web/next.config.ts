@@ -24,6 +24,8 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Container builds (infra/docker/web.Dockerfile) set NEXT_OUTPUT=standalone: a self-contained server.js
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   cacheComponents: true,
   partialPrefetching: true,
   // The signed-in area renders on the client (session + data fetched in the browser behind (app)/loading.tsx),

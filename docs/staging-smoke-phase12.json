@@ -1,0 +1,167 @@
+{
+ "passed": 32,
+ "failed": 0,
+ "seconds": 75,
+ "checks": [
+  {
+   "check": "TLS refused without the staging CA",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "landing page over HTTPS",
+   "ok": true,
+   "detail": "200, HTTP/1.1"
+  },
+  {
+   "check": "HSTS header",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "CSP header",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "no Server header",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "plain HTTP redirects to HTTPS",
+   "ok": true,
+   "detail": "308 -> https://localhost:8443/"
+  },
+  {
+   "check": "API health through the proxy",
+   "ok": true,
+   "detail": "bcc50cdbe770"
+  },
+  {
+   "check": "API docs off in production",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "/metrics not exposed by the proxy",
+   "ok": true,
+   "detail": "404"
+  },
+  {
+   "check": "verification email delivered over SMTP+STARTTLS",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "email link points at the public HTTPS address",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "login",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "session cookie Secure + HttpOnly",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "make-admin via the ops CLI",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "presigned upload URL is on the public storage address",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "browser-style upload to storage over HTTPS",
+   "ok": true,
+   "detail": "21.2 MB"
+  },
+  {
+   "check": "upload validated by the API (ffprobe over the internal URL)",
+   "ok": true,
+   "detail": "validated"
+  },
+  {
+   "check": "analysis on the GPU worker",
+   "ok": true,
+   "detail": "succeeded, device=cuda, 32 s"
+  },
+  {
+   "check": "moments job chained automatically",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "clip candidates",
+   "ok": true,
+   "detail": "2"
+  },
+  {
+   "check": "automatic edit + render on the render worker",
+   "ok": true,
+   "detail": "succeeded, QC True, 7.066 s clip, 10 s"
+  },
+  {
+   "check": "export downloads over HTTPS and is a 1080x1920 H.264 video",
+   "ok": true,
+   "detail": "2.5 MB, 7.1 s"
+  },
+  {
+   "check": "caption sidecar (SRT)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "editor proxy made in the background",
+   "ok": true,
+   "detail": "960x540"
+  },
+  {
+   "check": "admin health: database, redis, storage, workers, ffmpeg",
+   "ok": true,
+   "detail": "cpu@a369e1aa6589, gpu@54805f3c4897"
+  },
+  {
+   "check": "render worker can use NVENC inside its container",
+   "ok": true,
+   "detail": "nvenc"
+  },
+  {
+   "check": "Prometheus scrapes job metrics",
+   "ok": true,
+   "detail": "succeeded jobs = 3"
+  },
+  {
+   "check": "Prometheus target up",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "alert rules loaded, none firing",
+   "ok": true,
+   "detail": "9 rules, firing: []"
+  },
+  {
+   "check": "Grafana dashboard provisioned",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "database backup",
+   "ok": true,
+   "detail": "clipforge-20261128T124212Z.dump 92318 bytes"
+  },
+  {
+   "check": "backup restores into a fresh database and matches",
+   "ok": true,
+   "detail": "users 1, exports 1, 0.43 s"
+  }
+ ]
+}

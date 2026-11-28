@@ -1,6 +1,6 @@
 # Security
 
-_Status (Phase 10): authentication, sessions, authorization, uploads and the audit log are built and covered by
+_Status (Phase 12): authentication, sessions, authorization, uploads and the audit log are built and covered by
 automated tests (`backend/tests/`). Phase 10 added an automated code security review of the whole branch (one High
 finding, fixed), a dependency audit and a security test suite (`backend/tests/test_security.py`). **No independent security review or penetration test has been done, and no
 certification is claimed.**_
@@ -47,6 +47,11 @@ certification is claimed.**_
 | Worker source cache (Phase 11, off by default) | Keyed by the server-generated storage key (can't serve the wrong video); atomic rename (no half files); size cap + removal after 6 h unused, so a deleted account's media doesn't stay on workers | `test_source_cache_hit_miss_eviction_and_ttl` |
 | Editor proxy | Stored under the owner's `users/<id>/` prefix (removed with the account); removed with its project; served only to the owner (others 404), short-lived presigned URL | `test_jobs_reuse_cached_source_and_editor_gets_the_proxy` |
 | Deleting projects/accounts with exports | Exports are removed first (a project delete used to hit the same export twice and fail with a 500, which blocked account deletion for anyone with an export) | `test_account_with_clips_and_exports_can_be_deleted` |
+| Email transport (Phase 12) | SMTP STARTTLS now **verifies the server certificate** (Python's `starttls()` without a context did not: a network attacker could have read verification/reset links); `SMTP_CA_FILE` for a private CA | `test_smtp_sends_over_verified_starttls`, `test_smtp_refuses_a_certificate_it_cannot_verify` |
+| Production deployment (Phase 12) | Only the TLS proxy publishes ports; Postgres/Redis/storage on an internal network without internet; containers run as non-root; HSTS; HTTP→HTTPS redirect; API docs off; `/metrics` not routed by the proxy (optional bearer token); Prometheus/Grafana on 127.0.0.1 only; Grafana sign-up, telemetry and plugin downloads off; secrets only in git-ignored `prod.env`/`s3.json` | staging smoke test (32 checks), `docs/staging-smoke-phase12.json` |
+| Presigned URLs (Phase 12) | Browser URLs are signed for the public storage address; the API's own server-side probe uses the internal one, so internal hostnames never reach browsers | staging smoke test |
+| Monitoring data | Metric labels are route templates, never ids/emails; error reports collect no user info, cookies, bodies, query strings, frame variables or auth headers (and a scrubber removes them again) | `test_metrics_labels_are_route_templates_…`, `test_unhandled_errors_reach_a_sentry_protocol_server_without_personal_data` |
+| Backups | Daily `pg_dump` with SHA-256, optional off-machine bucket, restore verified (`restore-check`: checksum, schema revision, credit balances = ledger) | staging smoke test |
 | Secrets | Only from environment / git-ignored `infra/.env`; commits scanned for secret values before each phase commit | manual check per commit |
 
 ## Known limitations / open items
@@ -54,13 +59,14 @@ certification is claimed.**_
 |---|---|---|
 | Per-email lockout can be triggered by an attacker to block a victim for 15 min | Low (DoS only) | **Accepted**: the victim can still reset their password (reset clears the lockout path) and Google sign-in is unaffected |
 | Google flow never run against real Google (no client credentials yet) | Medium until tested | Test with real credentials before launch |
-| SMTP backend not exercised against a real mail server | Low | Test with provider in Phase 12 |
+| SMTP code exercised end to end against a STARTTLS sink in staging, not yet against the real mail provider | Low | Send one test email from production before launch |
 | No MFA (active-sessions list is done) | Medium | Before launch, at least for admins |
 | Leftover media after a storage failure during account deletion is logged, not retried automatically | Low | Admin sees it under Admin → Problems; automatic retry later |
 | CSP allows `'unsafe-inline'` scripts (Next.js inline bootstrap) | Low–medium (XSS impact) | Move to nonces once the app renders those pages dynamically |
 | Stuck-job reaper only runs on a schedule if `celery beat` is started | Low | `DEPLOYMENT.md` |
 | Behind a reverse proxy, client IPs need `uvicorn --proxy-headers --forwarded-allow-ips` | Rate limits keyed on proxy IP if misconfigured | `DEPLOYMENT.md`, Phase 12 |
-| Dependency audit is run by hand, not in CI | Low | Add to CI in Phase 12 |
+| Dependency audit (pip-audit, npm audit) run by hand: clean on 2026-11-28; no CI pipeline exists | Low | Add a CI job when the repository gets CI |
+| No external penetration test; no MFA | Medium | Before public launch |
 
 ## Still to build
 | Control | Phase |

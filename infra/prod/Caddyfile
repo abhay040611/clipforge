@@ -1,0 +1,57 @@
+# TLS proxy (Phase 12). Sites and issuer come from compose: APP_SITE, STORAGE_SITE, TLS_ISSUER.
+# TLS_ISSUER = an email address -> Let's Encrypt certificates (ports 80/443 must reach this machine)
+#            = internal        -> Caddy's own CA (staging; trust /data/caddy/pki/authorities/local/root.crt)
+{
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+
+(tls_choice) {
+	tls {$TLS_ISSUER}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+{$APP_SITE} {
+	import tls_choice
+	import security_headers
+	encode zstd gzip
+	# API: straight to FastAPI (SSE progress streams are flushed immediately). /metrics is deliberately not routed.
+	handle /api/* {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Object storage for presigned uploads/downloads. The Host header is passed through unchanged: S3 signatures cover it.
+{$STORAGE_SITE} {
+	import tls_choice
+	import security_headers
+	reverse_proxy objectstore:8333 {
+		flush_interval -1
+	}
+	log {
+		output stdout
+		format json
+	}
+}

@@ -30,6 +30,8 @@ celery_app.conf.update(
 @worker_process_init.connect
 def _init(**_):
     logging.basicConfig(level=logging.INFO)
+    from app.core.observability import init_errors
+    init_errors("worker")
 
 
 @celery_app.task(name="clipforge.run_job")

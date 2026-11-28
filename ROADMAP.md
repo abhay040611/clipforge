@@ -19,7 +19,7 @@ Honest sizing: this is a multi-month product. Each phase below is one or more fo
 | **9 ✅** | Billing: plans, Razorpay (primary) + Stripe, subscriptions, credits ledger, webhooks (signature + idempotency), renewals, cancellation, refunds, invoices, failed payments, up/downgrade, admin billing | Provider **test mode** webhooks replayed: duplicate event credits once; forged signature rejected; frontend success without webhook grants nothing | 3 |
 | **10 ✅** | Security hardening + test suite: OWASP review, dependency audit, signed URLs, admin dashboard (users, jobs, payments, credits, providers, health, logs, feature flags) | Security test suite; `/security-review` findings addressed | 3–9 |
 | **11 ✅** | Performance: GPU NVENC option, proxy caching, parallel chunk transcription, render queue tuning | Throughput + failure rate measured on benchmark set | 4–6 |
-| **12** | Production deployment: images, compose/K8s manifests, TLS, backups, monitoring (Prometheus/Grafana, Sentry-compatible), runbooks | Staging deploy from clean machine following `DEPLOYMENT.md` | all |
+| **12 ✅** | Production deployment: images, compose/K8s manifests, TLS, backups, monitoring (Prometheus/Grafana, Sentry-compatible), runbooks | Staging deploy from clean machine following `DEPLOYMENT.md` | all |
 
 ## Decisions already made
 - Existing engine, ClipForge, Remotion and skills are wrapped, never rewritten in place.

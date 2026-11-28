@@ -1,0 +1,5 @@
+# Deployment files are used inside Linux containers: always LF (a CRLF Dockerfile breaks RUN line continuations)
+infra/** text eol=lf
+*.Dockerfile text eol=lf
+Dockerfile text eol=lf
+*.sh text eol=lf

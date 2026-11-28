@@ -30,3 +30,9 @@ output/reels/p1_*
 backend/.venv/
 .env
 infra/s3.json
+
+# Phase 12: production/staging secrets and local staging state
+infra/prod/prod.env
+infra/prod/s3.json
+infra/prod/*.env
+infra/staging/state/

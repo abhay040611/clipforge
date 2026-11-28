@@ -69,6 +69,7 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `POST /admin/users/{id}/status` | admin | `{status: active or suspended}` |
 | `POST /admin/users/{id}/role` | admin | `{role: user, support or admin}` |
 | `GET /admin/audit?action=&limit=` | admin | audit entries |
+| `GET /metrics` | internal network only (not routed by the proxy); `Authorization: Bearer $METRICS_TOKEN` when set | Prometheus text format: requests/latency by route template, jobs by kind/status, stuck jobs, queue lengths, unprocessed webhooks, dependency up |
 | `GET /assets/{id}/preview` | session (owner) | `{url, proxy, width?, height?}`: the 540p editor proxy when it exists, else the original (inline, short-lived URL) |
 | `GET /me/sessions` | session | signed-in devices `[{id, current, created_at, expires_at, ip, user_agent}]` |
 | `DELETE /me/sessions/{id}` | session | sign that device out (your own sessions only, else 404); signing out the current one clears cookies |

@@ -1,0 +1,30 @@
+# Build context for infra/docker/*.Dockerfile (repo root). Only code goes in; never media, secrets or local state.
+**/.git
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/node_modules
+**/.next
+**/.venv
+.venv
+samples
+input
+output
+work
+docs/backups
+backend/benchmarks/perf
+web/test-results
+web/playwright-report
+web/e2e
+infra/.env
+infra/*.env
+infra/s3.json
+infra/prod/s3.json
+infra/prod/*.env
+infra/staging/state
+*.mp4
+*.mov
+*.wav
+*.mkv
+*.log
+Sign in to GitHub.bat

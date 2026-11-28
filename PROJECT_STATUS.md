@@ -2,7 +2,7 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-28 · branch `saas/phase-11-performance` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-28 · branch `saas/phase-12-deploy` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -17,11 +17,19 @@ _Updated 2026-11-28 · branch `saas/phase-11-performance` · baseline tag `basel
 | 9. Subscriptions & payments | **Done** (provider calls untested without keys) | `backend/app/billing/`, `web/src/app/(app)/billing`, 12/12 billing tests |
 | 10. Security hardening + admin | **Done** (no external pen test) | `backend/tests/test_security.py` (12), `backend/app/api/admin_ops.py`, `web/src/app/(app)/admin`, `SECURITY.md`; browser 8/8 |
 | 11. Performance | **Done** (one machine measured) | `backend/benchmarks/throughput.py` + `perf/`, renders 4.5× faster, 0/110 failures, `TEST_REPORT.md` |
-| 12 | Not started | see `ROADMAP.md` |
+| 12. Production deployment | **Done for staging** (not yet on a real server) | `infra/compose.prod.yml`, `infra/docker/`, `docs/runbooks/`, staging smoke 32/32 |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 12:** production images (backend cpu/gpu, web; non-root), single-machine compose stack with Caddy
+TLS (Let's Encrypt or internal CA), migrations on deploy, GPU transcription worker, NVENC render workers, scheduler,
+daily verified database backups, Prometheus (9 alert rules) + Grafana dashboard, Sentry-compatible error reporting
+without personal data, ops CLI (bootstrap, make-admin, backup, restore, restore-check), runbooks (deploy/upgrade/
+rollback, backup-restore, incidents, secrets). Exit test: clean staging deploy following DEPLOYMENT.md, smoke 32/32.
+Security fix: SMTP certificates are now verified. Not done: a real server/domain, Kubernetes, Alertmanager,
+off-machine media backups, load testing, an external penetration test.
 
 **Completed in Phase 11:** benchmark harness on 5 real videos with a before/after against the Phase 10 commit;
 clip renders 4.5× faster (21.5 s → 4.4 s per clip, 0 failures in 110 renders, outputs equivalent): bounded source

@@ -1,23 +1,79 @@
 # Deployment
 
-_Status (Phase 1): **nothing deployable exists yet** beyond the local CLIs. Production deployment is Phase 12._
+_Status (Phase 12): production images and a single-machine compose stack (TLS proxy, API, web, GPU + render workers,
+scheduler, backups, Prometheus, Grafana) exist and were deployed to a clean staging stack on this machine by
+following the steps below (`TEST_REPORT.md`, Phase 12). Not yet done: a deploy on a real server with a real domain,
+Kubernetes manifests, multi-machine scaling. Development setup (venvs, local services) is further below._
 
-## Today: local only
-See `PROJECT_STATUS.md` §5 (installation) and `ENGINE_README.md`. Requires FFmpeg on PATH, Python 3.12, Node 24 for
-Remotion, and optionally CUDA 12 cuBLAS + cuDNN 9 for GPU transcription.
+## Production / staging (Phase 12)
+```
+infra/compose.prod.yml            the stack                infra/docker/*.Dockerfile   images
+infra/prod/prod.env.example       settings (copy -> prod.env, git-ignored)
+infra/prod/s3.json.example        storage keys (copy -> s3.json, git-ignored)
+infra/prod/Caddyfile              TLS proxy: app site + storage site
+infra/prod/prometheus.yml, alerts.yml, grafana/   monitoring
+docs/runbooks/                    deploy/upgrade/rollback, backup-restore, incidents, secrets
+```
 
-## Planned topology
-| Service | Image | Scale | Notes |
-|---|---|---|---|
-| `web` | Next.js standalone | horizontal | static + SSR |
-| `api` | FastAPI (uvicorn) | horizontal | stateless |
-| `worker-cpu` | Python + FFmpeg | horizontal | ingest, scenes, render |
-| `worker-gpu` | CUDA runtime + faster-whisper + ONNX Runtime GPU | 1 per GPU | transcription, faces |
-| `worker-ai` | Python | horizontal | LLM calls (I/O bound) |
-| `postgres` | PostgreSQL 16 | 1 + backups | managed DB recommended |
-| `redis` | Redis 7 | 1 | broker, rate limits |
-| object storage | SeaweedFS (dev) / any S3-compatible (prod) | — | lifecycle rules for temp + renders |
-| reverse proxy | Caddy or nginx | 1+ | TLS, upload size limits |
+| Service | Image | Role |
+|---|---|---|
+| `proxy` | caddy:2.11.9-alpine | the only published ports: TLS (Let's Encrypt, or Caddy's internal CA for staging), HSTS, `/api/*` → api, rest → web, storage site → object store; `/metrics` never routed |
+| `web` | clipforge-web | Next.js standalone server (non-root) |
+| `api` | clipforge-backend (cpu) | FastAPI behind the proxy (`--proxy-headers`), health-checked |
+| `migrate` | clipforge-backend | one-shot on every deploy: `alembic upgrade head` + `app.cli bootstrap` (plans, bucket, CORS) |
+| `worker-gpu` | clipforge-backend-gpu | transcription queue, 1 per GPU, CUDA libraries inside, models in a volume |
+| `worker-cpu` | clipforge-backend (cpu) | renders + proxies, `RENDER_CONCURRENCY` (2), NVENC through the NVIDIA runtime (`video` capability) |
+| `beat` | clipforge-backend | stuck-job reaper every 15 min |
+| `backup` | clipforge-backend | `pg_dump` every 24 h + SHA-256 (+ off-machine bucket), `restore-check` |
+| `postgres`, `redis`, `objectstore` | postgres:16, redis:7, SeaweedFS | on an internal network with no internet and no published ports |
+| `prometheus`, `grafana` | v3.16.0, 13.3.2 | bound to 127.0.0.1 (SSH tunnel); 9 alert rules, provisioned dashboard |
+| `mailsink` (profile `staging`) | clipforge-backend | STARTTLS SMTP sink with its own certificate, so staging runs the real SMTP code |
+
+### Images
+From the repository root (tag with the release, e.g. `git describe --tags`):
+```powershell
+docker build -f infra/docker/backend.Dockerfile --target cpu --build-arg RELEASE=<ver> -t clipforge-backend:<ver> .
+docker build -f infra/docker/backend.Dockerfile --target gpu --build-arg RELEASE=<ver> -t clipforge-backend-gpu:<ver> .
+docker build -f infra/docker/web.Dockerfile --build-arg S3_PUBLIC_ORIGIN=https://<STORAGE_HOST> -t clipforge-web:<ver> .
+```
+Sizes: backend 2.1 GB (ffmpeg 7.1, fonts, Python deps), backend-gpu 5.7 GB (+ CUDA cuBLAS/cuDNN), web 0.4 GB.
+
+### Production on a server
+Requirements: Linux with Docker Engine + Compose v2, NVIDIA driver + NVIDIA Container Toolkit for the GPU, DNS for
+`APP_HOST` and `STORAGE_HOST`, ports 80/443 open. Steps: `docs/runbooks/deploy.md` → "First deploy". In short:
+```
+cp infra/prod/prod.env.example infra/prod/prod.env    # replace every CHANGE_ME
+cp infra/prod/s3.json.example infra/prod/s3.json      # same storage keys
+docker compose -f infra/compose.prod.yml --env-file infra/prod/prod.env up -d --wait
+docker compose -f infra/compose.prod.yml --env-file infra/prod/prod.env exec api python -m app.cli make-admin you@example.com
+```
+`ENV=production` refuses the console/file mail backends, hides API docs and internal error details, and needs
+`COOKIE_SECURE=true` (set by the compose file). Email goes over SMTP with a verified STARTTLS certificate.
+
+### Staging on one machine (the Phase 12 exit test)
+The production stack with Caddy's internal CA on `https://localhost:8443` (app) and `:8444` (storage), the mail sink,
+and the machine's existing Whisper model cache mounted read-only (no model download). From the repository root:
+```powershell
+# 1. images (above), tagged "staging"
+# 2. fresh random secrets -> infra/prod/prod.env + s3.json (refuses to overwrite)
+backend\.venv\Scripts\python.exe infra/staging/make_env.py --model-cache $env:USERPROFILE\.cache\huggingface\hub
+# 3. start
+docker compose -f infra/compose.prod.yml --env-file infra/prod/prod.env --profile staging up -d --wait
+# 4. end-to-end check through the TLS proxy (upload -> analyse -> clip -> export -> proxy, monitoring, backup/restore)
+backend\.venv\Scripts\python.exe infra/staging/smoke.py
+# 5. remove everything (containers, volumes, secrets)
+docker compose -f infra/compose.prod.yml --env-file infra/prod/prod.env --profile staging down -v
+Remove-Item infra/prod/prod.env, infra/prod/s3.json
+```
+Grafana: `http://127.0.0.1:3001` (user `admin`, password `GRAFANA_ADMIN_PASSWORD` in prod.env). Prometheus:
+`http://127.0.0.1:9090`. To trust the staging certificate in a browser, import
+`infra/staging/state/caddy-root.crt` (written by smoke.py) or accept the warning.
+
+### Not built (yet)
+- Kubernetes manifests (the compose file is the source of truth; services map 1:1 to Deployments + a Job for `migrate`).
+- Alertmanager (rules are evaluated and visible in Prometheus; wire an Alertmanager for email/Slack/pager).
+- Off-machine media backup (use the storage provider's versioning/replication; see `docs/runbooks/backup-restore.md`).
+- Log shipping (containers log JSON/stdout; collect with your platform's log driver).
 
 ## Local development infrastructure (Phase 2, working)
 ```powershell
