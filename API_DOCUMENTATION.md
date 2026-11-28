@@ -1,6 +1,6 @@
 # API Documentation
 
-_Status (Phase 7): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
+_Status (Phase 8): auth, account, projects, uploads, jobs, credits and admin routes are live and tested. Clips/EDL
 editing, exports and billing arrive in later phases._
 
 ## Implemented HTTP routes (Phases 3–4)
@@ -40,7 +40,8 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 | `GET /clips/{id}/versions/{n}` | session | `{version, author: ai or user, edl}` |
 | `PUT /clips/{id}/edl` | session | `{edl, base_version}` → new version (`409` if someone saved first, `422` invalid EDL or source change, `404` for assets you don't own) |
 | `POST /clips/{id}/export` | verified | `{version?}` → `202` export job |
-| `GET /exports/{id}` | session | `{status, aspect, resolution, qc, url, thumbnail_url}` |
+| `GET /exports/{id}` | session | `{status, aspect, resolution, qc, url, thumbnail_url, srt_url}` (SRT caption sidecar) |
+| `GET /assets?kind=` | session | the caller's validated assets of a kind (`source`, `broll`, `music`, `render`) |
 | `GET /jobs/{id}/outputs` | session | render outputs `[{asset_id, title, start, end, duration_s, qc_passed, qc, url, thumbnail_url}]` |
 | `GET /credits` | session | `{balance, held, available, ledger:[…]}` |
 | `POST /admin/users/{id}/credits` | admin | `{amount, note, idempotency_key}` → `{applied, balance, held, available}` |
@@ -67,6 +68,7 @@ All under `/api/v1`. Auth = `cf_session` cookie. Every authenticated `POST/PUT/P
 Run locally: `cd backend; .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000` · interactive docs at `/api/docs`
 
 ## EDL (edit decision list)
+Rules enforced on save: segments in source order without overlaps; every timed item inside the clip; `captions.font_size` optional (unset = the template's size).
 Pydantic model `backend/app/schemas/edl.py`; JSON Schema for the web editor `backend/schemas/edl.schema.json`
 (regenerate: `python -m app.schemas.export`; a test fails if it is stale).
 

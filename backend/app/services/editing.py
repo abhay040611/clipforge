@@ -63,6 +63,11 @@ def _render_and_store(job: Job, src: Path, src_info: dict, edl: dict, version: C
     key = storage.new_key(job.user_id, "render", ".mp4")
     jobs._upload(out, key, "video/mp4")
     jobs._upload(out.with_suffix(".jpg"), key[:-4] + ".jpg", "image/jpeg")
+    from app.editing.captions import build_srt
+    srt = out.with_suffix(".srt")
+    cues = build_srt(edl, srt)
+    if cues:
+        jobs._upload(srt, key[:-4] + ".srt", "application/x-subrip")
     from app.editing.styles import OUTPUT_SIZES
     W, H = OUTPUT_SIZES[edl["aspect"]]
     with dbs._factory() as db:
@@ -78,8 +83,10 @@ def _render_and_store(job: Job, src: Path, src_info: dict, edl: dict, version: C
                    qc={k: report[k] for k in ("passed", "checks", "measured")})
         db.add(e)
         db.commit()
+        expected = sum(s["src_out"] - s["src_in"] for s in edl["segments"])
         return {"export_id": str(e.id), "asset_id": str(a.id), "qc_passed": report["passed"],
-                "duration_s": report["measured"]["duration"],
+                "duration_s": report["measured"]["duration"], "edl_duration_s": round(expected, 3),
+                "srt_cues": cues,
                 "qc_failed": [c for c in report["checks"] if not c["ok"]]}
 
 

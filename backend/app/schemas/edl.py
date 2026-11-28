@@ -53,7 +53,7 @@ class Captions(Strict):
     enabled: bool = True
     template: str = Field(default="bold_pop", max_length=40)
     font: str | None = Field(default=None, max_length=80)
-    font_size: Annotated[int, Field(ge=12, le=200)] = 72
+    font_size: Annotated[int, Field(ge=12, le=200)] | None = None  # None = the template's size
     position: Position = Position()
     language_mode: Literal["source", "english", "hindi_devanagari", "hinglish_latin"] = "source"
     words_per_card: Annotated[int, Field(ge=1, le=12)] = 3
@@ -136,6 +136,9 @@ class EDL(Strict):
         for i, s in enumerate(self.segments):
             if s.src_out > src_end:
                 raise ValueError(f"segments[{i}] ends after the source ({s.src_out} > {self.source.duration_s})")
+            if i and s.src_in < self.segments[i - 1].src_out - 1e-3:
+                raise ValueError(f"segments[{i}] overlaps or comes before segments[{i - 1}]: keep segments in "
+                                 f"source order without overlaps")
         dur = self.output_duration + 1e-3
 
         def inside(name: str, items, need_d: bool = True):

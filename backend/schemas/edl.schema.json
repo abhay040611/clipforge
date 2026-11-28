@@ -176,11 +176,18 @@
           "title": "Font"
         },
         "font_size": {
-          "default": 72,
-          "maximum": 200,
-          "minimum": 12,
-          "title": "Font Size",
-          "type": "integer"
+          "anyOf": [
+            {
+              "maximum": 200,
+              "minimum": 12,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Font Size"
         },
         "position": {
           "$ref": "#/$defs/Position",
@@ -534,7 +541,7 @@
         "enabled": true,
         "template": "bold_pop",
         "font": null,
-        "font_size": 72,
+        "font_size": null,
         "position": {
           "x": 0.5,
           "y": 0.72

@@ -2,7 +2,7 @@
 
 ## ClipForge AI (SaaS) — phase tracker
 
-_Updated 2026-11-27 · branch `saas/phase-7-web` · baseline tag `baseline-pre-saas`_
+_Updated 2026-11-27 · branch `saas/phase-8-editor` · baseline tag `baseline-pre-saas`_
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -13,11 +13,19 @@ _Updated 2026-11-27 · branch `saas/phase-7-web` · baseline tag `baseline-pre-s
 | 5. Intelligent clip detection | **Done** (heuristic tested; Claude path built, not run) | `backend/app/intelligence/`, 118/118 tests, benchmark |
 | 6. Automatic editing | **Done** | `backend/app/editing/`, 149/149 tests, caption sync 27 ms, framing 100% on test clip |
 | 7. Web frontend | **Done** | `web/` (Next.js 16), browser e2e 2/2, backend tests pass |
-| 8–12 | Not started | see `ROADMAP.md` |
+| 8. Video editor | **Done** | `web/src/app/(app)/clips/[id]/edit`, `web/src/lib/edl.ts`; browser 4/4, unit 9/9 |
+| 9–12 | Not started | see `ROADMAP.md` |
 
 **Completed in Phase 1:** project audit; dependency conflict report; proposed architecture, EDL contract and draft
 schema; roadmap with exit tests; engine regression unit tests (`tests/`); SECURITY / API / DEPLOYMENT docs (status
 + plan); baseline git tag.
+
+**Completed in Phase 8:** browser editor for any clip version: live preview through the cut list (framing crop,
+punch-ins, caption cards, titles), timeline with drag-to-trim, split, delete, numeric trims; captions (style, size,
+position, words per card, per-word text and emphasis); format change keeping the tracked framing; titles; punch-ins;
+audio (cleanup, denoise, loudness, own music with ducking + in-editor upload); b-roll add/replace/remove from own
+uploads; undo/redo (shortcuts), version loading, save with conflict detection, export; SRT caption sidecar with every
+export. Limits: no proxy video, no manual framing keyframes, no waveform.
 
 **Completed in Phase 7:** Next.js 16 + TypeScript + Tailwind 4 web app with an original dark "ember" design system:
 landing, signup / login / verify / forgot / reset (Google button when configured), dashboard (stats, live jobs,

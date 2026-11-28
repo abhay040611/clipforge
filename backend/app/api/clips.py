@@ -192,4 +192,6 @@ def get_export(export_id: uuid.UUID, user: User = Depends(current_user), db: DB 
     a = db.get(MediaAsset, e.asset_id) if e.asset_id else None
     return {"id": str(e.id), "status": e.status, "aspect": e.aspect, "resolution": e.resolution, "qc": e.qc,
             "url": storage.presign_get(a.storage_key, a.original_filename) if a else None,
-            "thumbnail_url": storage.presign_get(a.storage_key[:-4] + ".jpg") if a else None}
+            "thumbnail_url": storage.presign_get(a.storage_key[:-4] + ".jpg") if a else None,
+            "srt_url": (storage.presign_get(a.storage_key[:-4] + ".srt", (a.original_filename or "clip")[:-4] + ".srt")
+                        if a and storage.head(a.storage_key[:-4] + ".srt") else None)}

@@ -53,6 +53,27 @@ def _cards(words: list[dict], per: int) -> list[list[dict]]:
     return cards
 
 
+def _srt_ts(t: float) -> str:
+    ms = int(round(max(0.0, t) * 1000))
+    h, ms = divmod(ms, 3600000)
+    m, ms = divmod(ms, 60000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def build_srt(edl: dict, out: Path, per_line: int = 7) -> int:
+    """Caption sidecar (.srt) from the same EDL words the burned-in captions use. Returns the cue count."""
+    cap = edl.get("captions") or {}
+    words = cap.get("words") or [] if cap.get("enabled", True) else []
+    cues = _cards(words, per_line) if words else []
+    lines = []
+    for i, card in enumerate(cues, 1):
+        lines += [str(i), f"{_srt_ts(card[0]['t'])} --> {_srt_ts(card[-1]['t'] + card[-1]['d'])}",
+                  " ".join(w["text"] for w in card), ""]
+    out.write_text("\n".join(lines), encoding="utf-8")
+    return len(cues)
+
+
 def build_ass(edl: dict, size: tuple[int, int], out: Path) -> int:
     """Write the .ass file. Returns the number of dialogue events."""
     W, H = size

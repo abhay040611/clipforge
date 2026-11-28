@@ -325,6 +325,15 @@ def complete_upload(asset_id: uuid.UUID, request: Request, body: CompleteIn | No
     return asset_out(asset)
 
 
+@router.get("/assets", response_model=list[AssetOut])
+def list_assets_by_kind(kind: Literal["source", "broll", "music", "render"] = "source", user: User = Depends(current_user),
+                        db: DB = Depends(get_db)):
+    rows = db.scalars(select(MediaAsset).where(MediaAsset.owner_id == user.id, MediaAsset.kind == kind,
+                                               MediaAsset.upload_status == "validated")
+                      .order_by(MediaAsset.created_at.desc()).limit(200))
+    return [asset_out(a) for a in rows]
+
+
 @router.get("/assets/{asset_id}", response_model=AssetOut)
 def get_asset(asset_id: uuid.UUID, user: User = Depends(current_user), db: DB = Depends(get_db)):
     return asset_out(own_asset(db, user, asset_id))

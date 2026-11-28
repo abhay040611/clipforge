@@ -1,5 +1,6 @@
 "use client";
-import { CircleAlert, CircleCheck, Download, RefreshCw } from "lucide-react";
+import { CircleAlert, CircleCheck, Download, RefreshCw, Scissors } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader, useSession } from "@/components/shell";
@@ -17,7 +18,7 @@ type Clip = {
   edl: { aspect: string; preset: string; captions: { template: string; language_mode: string }; segments: unknown[]; effects: unknown[]; framing: { mode: string }[] } | null;
 };
 type ExportDetail = {
-  id: string; url: string | null; thumbnail_url: string | null; aspect: string; resolution: string;
+  id: string; url: string | null; thumbnail_url: string | null; srt_url: string | null; aspect: string; resolution: string;
   qc: { passed: boolean; checks: { check: string; ok: boolean; detail: string; severity: string }[]; measured: { duration: number; lufs: number } } | null;
 };
 
@@ -80,6 +81,9 @@ export default function ClipPage() {
               <Download className="size-4" aria-hidden /> Download MP4 ({exp.resolution})
             </a>
           )}
+          {exp?.srt_url && (
+            <a href={exp.srt_url} className="mt-2 block text-center text-xs text-muted hover:text-text" data-testid="download-srt">Download captions (.srt)</a>
+          )}
         </div>
         <div className="space-y-6">
           <Card>
@@ -104,7 +108,9 @@ export default function ClipPage() {
                 <li>{clip.edl.effects.length} punch-in zoom{clip.edl.effects.length === 1 ? "" : "s"}</li>
               </ul>
             )}
-            <p className="mt-3 text-xs text-faint">Manual editing (timeline, captions, framing) arrives with the editor.</p>
+            <Link href={`/clips/${id}/edit`} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-ember to-ember-2 px-4 py-2 text-sm font-semibold text-black hover:brightness-110" data-testid="open-editor">
+              <Scissors className="size-4" aria-hidden /> Open editor
+            </Link>
           </Card>
           <Card>
             <div className="flex items-center justify-between">

@@ -4,6 +4,28 @@ Earlier engine audit (18/18 regression tests, A/V + subtitle sync measurements):
 
 ---
 
+## Phase 8 — 2026-11-28 (branch `saas/phase-8-editor`)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | **Browser suite** `cd web; npx playwright test` (Edge, isolated stack) | **PASS 4/4** |
+| | **Editor (exit criterion):** open editor → preview plays through the cut list → split at playhead (length unchanged) → delete a segment → undo restores, redo re-applies → drag a trim handle → caption style "boxed" + rewrite a word to "ZEBRA" → add a title → save = version 2 → export. Then via the API: **export duration within 0.1 s of the v2 EDL**, QC passed, and the **SRT's words are exactly the EDL's caption words** | pass |
+| | Conflict: a second tab saves first; this tab's save is refused ("changed since you opened it") instead of overwriting | pass |
+| | Phase 7 happy path + signed-out redirect | pass |
+| 2 | EDL editing library `cd web; npm run test:unit` (Node test runner) | **PASS 9/9**: time mapping, trims re-time captions onto the same spoken words, trim bounds, split/delete, a trim through a word never leaves a caption past the end, aspect change keeps tracked centres, preview framing/zoom/caption cards, undo/redo |
+| 3 | Backend `cd backend; .venv\Scripts\python.exe -m pytest -q` | **PASS 159/159** — new: an edited EDL (split, trim, rewritten word, title) renders to its exact duration (±1 frame) with SRT words = EDL words and the edited text burned in; out-of-order / overlapping segments refused; saved edits keep caption size; asset picker lists only the caller's own assets |
+| 4 | Web `npm run build`, `tsc`, `lint` | clean |
+
+**Bugs found and fixed:** a trim through a word left that caption past the clip end, so the server refused the save
+(found by the browser test; fixed in the editing library + unit test); saved EDLs gained `font_size: 72`, shrinking
+captions versus the AI version (found while building the caption controls; schema fixed + regression test);
+segments in non-source order would have rendered in a different order than shown (now refused by the schema).
+
+**Limits:** the preview plays the full-resolution source (no low-res proxy yet) and approximates fonts and b-roll
+(placeholders); framing keyframes can't be edited by hand yet (aspect changes keep the tracked path); no waveform.
+
+---
+
 ## Phase 7 — 2026-11-28 (branch `saas/phase-7-web`)
 
 | # | Test | Result |
